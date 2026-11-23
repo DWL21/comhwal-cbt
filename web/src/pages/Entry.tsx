@@ -96,16 +96,14 @@ function MemberLogin({ onDone, onOther }: { onDone: (r: Login) => void; onOther:
       )}
       {err && <p className="error-text" role="alert" style={{ margin: 0 }}>{err}</p>}
       <button className="btn primary lg" type="submit" disabled={!name || pin.length !== 4 || busy}>{busy ? "확인 중…" : "들어가기"}</button>
-      <button type="button" className="text-link" onClick={onOther}>다른 스터디 방 만들기 · 코드로 입장 <ChevronRight size={15} /></button>
+      <button type="button" className="text-link" onClick={onOther}>코드로 다른 방 입장 <ChevronRight size={15} /></button>
     </form>
   );
 }
 
 function OtherRoom({ onDone, onBack, initialCode }: { onDone: (r: Login) => void; onBack: () => void; initialCode: string }) {
-  const [tab, setTab] = useState<"join" | "create">(initialCode ? "join" : "create");
   const [name, setName] = useState("");
   const [code, setCode] = useState(initialCode);
-  const [roomName, setRoomName] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -113,12 +111,10 @@ function OtherRoom({ onDone, onBack, initialCode }: { onDone: (r: Login) => void
     e.preventDefault();
     setErr("");
     if (!name.trim()) return setErr("닉네임을 입력해 주세요");
-    if (tab === "join" && code.trim().length !== 6) return setErr("방 코드는 6자리예요");
+    if (code.trim().length !== 6) return setErr("방 코드는 6자리예요");
     setBusy(true);
     try {
-      onDone(tab === "create"
-        ? await api<Login>("/api/rooms", { method: "POST", json: { name, roomName } })
-        : await api<Login>(`/api/rooms/${code.trim().toUpperCase()}/join`, { method: "POST", json: { name } }));
+      onDone(await api<Login>(`/api/rooms/${code.trim().toUpperCase()}/join`, { method: "POST", json: { name } }));
     } catch (e2) {
       setErr((e2 as Error).message);
     } finally {
@@ -130,31 +126,20 @@ function OtherRoom({ onDone, onBack, initialCode }: { onDone: (r: Login) => void
     <form className="entry-card" onSubmit={submit}>
       <button type="button" className="text-link" style={{ justifySelf: "start" }} onClick={onBack}><ArrowLeft size={15} /> 처음으로</button>
       <div>
-        <h2>{tab === "create" ? "다른 스터디 방 만들기" : "코드로 입장하기"}</h2>
+        <h2>코드로 입장하기</h2>
         <p className="muted" style={{ margin: "6px 0 0" }}>로그인 없이 닉네임과 방 코드로 기록이 이어져요.</p>
-      </div>
-      <div className="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === "create"} onClick={() => setTab("create")}>방 만들기</button>
-        <button type="button" role="tab" aria-selected={tab === "join"} onClick={() => setTab("join")}>코드로 입장</button>
       </div>
       <div className="stack">
         <div className="field">
           <label htmlFor="name">닉네임</label>
           <input id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={12} placeholder="예: 레오" autoComplete="nickname" />
         </div>
-        {tab === "join" ? (
-          <div className="field">
-            <label htmlFor="code">방 코드</label>
-            <input id="code" className="input code-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} maxLength={6} placeholder="ABC123" autoComplete="off" />
-          </div>
-        ) : (
-          <div className="field">
-            <label htmlFor="room">방 이름 <span className="muted" style={{ fontWeight: 400 }}>(선택)</span></label>
-            <input id="room" className="input" value={roomName} onChange={(e) => setRoomName(e.target.value)} maxLength={24} placeholder="예: 이번 주 컴활 합격" />
-          </div>
-        )}
+        <div className="field">
+          <label htmlFor="code">방 코드</label>
+          <input id="code" className="input code-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} maxLength={6} placeholder="ABC123" autoComplete="off" />
+        </div>
         {err && <p className="error-text" role="alert" style={{ margin: 0 }}>{err}</p>}
-        <button className="btn primary lg" type="submit" disabled={busy}>{busy ? "잠시만요…" : tab === "create" ? "방 만들고 시작" : "입장하기"}</button>
+        <button className="btn primary lg" type="submit" disabled={busy}>{busy ? "잠시만요…" : "입장하기"}</button>
       </div>
     </form>
   );

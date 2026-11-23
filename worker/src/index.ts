@@ -152,24 +152,6 @@ app.onError((err, c) => {
   return c.json({ error: "서버 오류가 발생했어요. 잠시 후 다시 시도해 주세요." }, 500);
 });
 
-app.post("/api/rooms", async (c) => {
-  const body = await c.req.json<{ roomName?: string; name: string }>();
-  const name = (body.name || "").trim().slice(0, 12);
-  if (!name) throw new HTTPError(400, "닉네임을 입력해 주세요");
-  let code = roomCode();
-  for (let i = 0; i < 5; i++) {
-    const ex = await c.env.DB.prepare("SELECT 1 FROM rooms WHERE code=?").bind(code).first();
-    if (!ex) break;
-    code = roomCode();
-  }
-  const user = { id: rid(), token: rid(32) };
-  await c.env.DB.batch([
-    c.env.DB.prepare("INSERT INTO rooms (code, name, created_at) VALUES (?,?,?)").bind(code, (body.roomName || `${name}의 스터디`).slice(0, 24), now()),
-    c.env.DB.prepare("INSERT INTO users (id, room_code, name, token, created_at, last_seen) VALUES (?,?,?,?,?,?)").bind(user.id, code, name, user.token, now(), now()),
-  ]);
-  return c.json({ roomCode: code, userId: user.id, token: user.token, name });
-});
-
 /* 전용 방 로그인: 닉네임(현/주연) + 휴대폰 뒷 4자리 */
 const failures = new Map<string, { n: number; until: number }>();
 app.post("/api/login", async (c) => {
