@@ -195,7 +195,7 @@ export default function Exam() {
         <div className="cbt-head-in">
           <div className="cbt-title">
             <strong>{title}</strong>
-            <span>{isExam ? "실전 모드 · 제출 후 채점" : "바로 채점 모드 · 한 문제씩 정답·해설"} · 수험자 {me?.name}</span>
+            <span>{isExam ? "실전 모의고사 모드 · 제출 후 채점" : "공부하기 모드 · 한 문제씩 정답·해설"} · 수험자 {me?.name}</span>
           </div>
           <div className="cbt-info">
             <div className="info-cell">

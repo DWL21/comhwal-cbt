@@ -212,9 +212,9 @@ export default function Home() {
             {inProgress ? (
               <Link className="btn primary lg" to={`/attempt/${inProgress.id}`}>이어서 풀기 · {setTitle(inProgress.set_id)}</Link>
             ) : (
-              <button className="btn primary lg" onClick={() => custom("mock", {}, "exam")} disabled={busy}><Dices size={18} />랜덤 실전 모의고사</button>
+              <button className="btn primary lg" onClick={() => custom("mock", {}, "exam")} disabled={busy}><Dices size={18} />실전 모의고사 60문항</button>
             )}
-            <button className="btn lg" onClick={() => custom("random", { count: 20, source: "all" })} disabled={busy}><Zap size={18} />바로 채점 20문제</button>
+            <button className="btn lg" onClick={() => custom("random", { count: 20, source: "all" })} disabled={busy}><Zap size={18} />공부하기 20문제</button>
           </div>
         </section>
 
@@ -294,7 +294,7 @@ export default function Home() {
                       <span className={`avatar ${a.user_id === s.userId ? "" : "partner"}`}>{a.user_name.slice(0, 1)}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{setTitle(a.set_id)}</div>
-                        <div className="muted" style={{ fontSize: 12.5 }}>{a.user_name} · {a.mode === "exam" ? "실전" : "바로 채점"} · {timeAgo(a.started_at)}{a.match_id ? " · 동시 풀기" : ""}</div>
+                        <div className="muted" style={{ fontSize: 12.5 }}>{a.user_name} · {a.mode === "exam" ? "실전 모의고사" : "공부하기"} · {timeAgo(a.started_at)}{a.match_id ? " · 동시 풀기" : ""}</div>
                       </div>
                       {a.score ? (
                         <Link className={`chip ${a.score.pass ? "pass" : "fail"}`} to={`/attempt/${a.id}/result`}>{a.score.average}점</Link>
@@ -323,11 +323,11 @@ export default function Home() {
             </div>
           )}
           {together ? (
-            <p style={{ margin: 0, color: "var(--ink-2)", fontSize: 14.5 }}>대기실을 열어요. {partner?.name}님이 들어오면 시작 버튼으로 같은 시각에 타이머가 돌아가고, 서로의 진행률이 상단에 보여요. 동시 풀기는 실전 모드로 진행돼요.</p>
+            <p style={{ margin: 0, color: "var(--ink-2)", fontSize: 14.5 }}>대기실을 열어요. {partner?.name}님이 들어오면 시작 버튼으로 같은 시각에 타이머가 돌아가고, 서로의 진행률이 상단에 보여요. 동시 풀기는 실전 모의고사 모드로 진행돼요.</p>
           ) : (
             <div className="stack" style={{ gap: 8 }}>
-              <label className="mode-opt"><input type="radio" name="mode" checked={mode === "exam"} onChange={() => setMode("exam")} /><div><strong>실전 모드</strong><span>60분 타이머, 제출 후 한꺼번에 채점. 실제 CBT와 같아요.</span></div></label>
-              <label className="mode-opt"><input type="radio" name="mode" checked={mode === "practice"} onChange={() => setMode("practice")} /><div><strong>바로 채점 모드</strong><span>한 문제 풀면 바로 정답, 해설, 보기별 설명을 보여줘요.</span></div></label>
+              <label className="mode-opt"><input type="radio" name="mode" checked={mode === "exam"} onChange={() => setMode("exam")} /><div><strong>실전 모의고사 모드</strong><span>60분 타이머, 제출 후 한꺼번에 채점. 실제 CBT와 같아요.</span></div></label>
+              <label className="mode-opt"><input type="radio" name="mode" checked={mode === "practice"} onChange={() => setMode("practice")} /><div><strong>공부하기 모드</strong><span>한 문제 풀면 바로 정답, 해설, 보기별 설명을 보여줘요.</span></div></label>
             </div>
           )}
         </div>

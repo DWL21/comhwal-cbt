@@ -96,3 +96,11 @@ CREATE TABLE IF NOT EXISTS bookmarks (
   created_at INTEGER NOT NULL,
   PRIMARY KEY (user_id, qid)
 );
+
+CREATE TABLE IF NOT EXISTS reports (
+  qid TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  reason TEXT,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (qid, user_id)
+);

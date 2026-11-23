@@ -152,7 +152,7 @@ export default function Result() {
           </div>
           <div style={{ display: "grid", gap: 14 }}>
             <div>
-              <div style={{ fontSize: 13, color: "var(--ink-3)", fontWeight: 600 }}>{mine ? "내 결과" : "짝의 결과"} · {attempt.mode === "exam" ? "실전" : "바로 채점"} · {fmtClock(score.durationSec)} 소요 · {timeAgo(attempt.submitted_at)}</div>
+              <div style={{ fontSize: 13, color: "var(--ink-3)", fontWeight: 600 }}>{mine ? "내 결과" : "짝의 결과"} · {attempt.mode === "exam" ? "실전 모의고사" : "공부하기"} · {fmtClock(score.durationSec)} 소요 · {timeAgo(attempt.submitted_at)}</div>
               <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em" }} className="num">{score.correct} / {score.total} 정답</div>
             </div>
             <ScoreBlock score={score} />

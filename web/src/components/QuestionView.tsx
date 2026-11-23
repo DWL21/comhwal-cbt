@@ -1,4 +1,6 @@
-import { Check, Minus, X } from "lucide-react";
+import { Check, Flag, Minus, X } from "lucide-react";
+import { useState } from "react";
+import { api } from "../api";
 import { CIRCLED, imgUrl } from "../api";
 import type { Question, Table } from "../types";
 
@@ -152,9 +154,29 @@ export default function QuestionView({ q, no, choice, onChoose, reveal, partnerC
               {!answered ? "미응답" : choice === q.answer ? "정답" : "오답"} · 정답 {CIRCLED[q.answer - 1]}
             </div>
             <p>{q.explanation ? <RichText text={q.explanation} /> : "해설이 아직 없어요."}</p>
+            <ReportButton qid={q.id} />
           </div>
         )}
       </div>
     </article>
+  );
+}
+
+function ReportButton({ qid }: { qid: string }) {
+  const [state, setState] = useState<"idle" | "done" | "error">("idle");
+  const report = async () => {
+    const reason = prompt("어떤 점이 이상한가요? (정답이 틀림, 보기 중복, 해설 오류 등)");
+    if (reason === null) return;
+    try {
+      await api("/api/reports", { method: "POST", json: { qid, reason } });
+      setState("done");
+    } catch {
+      setState("error");
+    }
+  };
+  return (
+    <button type="button" className="text-link report-link" onClick={report} disabled={state === "done"}>
+      <Flag size={13} /> {state === "done" ? "신고했어요 · 랜덤 출제에서 빠져요" : state === "error" ? "신고 실패 · 다시 시도" : "문제 오류 신고"}
+    </button>
   );
 }

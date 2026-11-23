@@ -61,7 +61,7 @@ export default function Match() {
         <div>
           <span className="chip partner">동시 풀기 대기실</span>
           <h1 style={{ margin: "10px 0 4px", fontSize: 24, letterSpacing: "-0.02em" }}>{title || "회차 불러오는 중"}</h1>
-          <p className="muted" style={{ margin: 0 }}>60분 실전 모드 · 시작을 누르면 두 사람 모두 같은 시각에 타이머가 돌아가요.</p>
+          <p className="muted" style={{ margin: 0 }}>60분 실전 모의고사 모드 · 시작을 누르면 두 사람 모두 같은 시각에 타이머가 돌아가요.</p>
         </div>
         {err && <p className="error-text">{err}</p>}
         <div className="lobby-people">

@@ -324,5 +324,75 @@ def notes():
                 print("ERR", fu.exception(), flush=True)
 
 
+# ---------------- 4) 합성 문제 교차 검증 ----------------
+VERIFY = os.path.join(ROOT, "data", "verify")
+VERIFY_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["items"],
+    "properties": {"items": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False,
+        "required": ["id", "solved", "singleAnswer", "factual", "issue"],
+        "properties": {
+            "id": {"type": "string"},
+            "solved": {"type": "integer", "enum": [1, 2, 3, 4]},
+            "singleAnswer": {"type": "boolean"},
+            "factual": {"type": "boolean"},
+            "issue": {"type": "string"},
+        }}}},
+}
+
+
+def verify_batch(qs, part):
+    out = os.path.join(VERIFY, f"part{part:03d}.json")
+    if os.path.exists(out):
+        return
+    def txt(q):
+        q2 = dict(q)
+        lines = bank_q_text(q2).split("\n")
+        return "\n".join(l for l in lines if not l.strip().startswith(("정답:", "기존 해설:")))
+    prompt = f"""너는 컴퓨터활용능력 1급 필기 검수위원이다. 아래 문제들은 다른 출제자가 만든 예상 문제다. 정답은 주지 않는다.
+{COMMON_RULES}
+각 문제를 직접 풀고 검수하라. 엑셀 함수·SQL·VBA 결과는 표를 보고 실제로 계산하라.
+- solved: 네가 판단한 정답 번호.
+- singleAnswer: 정답이 정확히 하나로 정해지면 true. 정답이 없거나 둘 이상이거나, 표·코드가 부족해 풀 수 없으면 false.
+- factual: 지문과 보기의 내용이 Windows 10 / MS Office 2021 기준 사실과 맞고, 실제 컴활 1급 출제 범위에 해당하면 true.
+- issue: 문제가 있으면 한 문장으로 무엇이 틀렸는지. 없으면 빈 문자열.
+
+문제:
+""" + "\n\n".join(txt(q) for q in qs)
+    run_codex(prompt, VERIFY_SCHEMA, out, tag=f"verify-{part:03d}")
+    print(f"done verify {part}", flush=True)
+
+
+def verify():
+    os.makedirs(VERIFY, exist_ok=True)
+    bank = json.load(open(os.path.join(ROOT, "data", "bank", "bank.json")))
+    qs = sorted([q for q in bank["questions"] if q["source"] == "syn"], key=lambda q: q["id"])
+    tasks = [(qs[i:i + 30], i // 30) for i in range(0, len(qs), 30)]
+    print(f"{len(tasks)} verify batches", flush=True)
+    with cf.ThreadPoolExecutor(JOBS) as ex:
+        futs = [ex.submit(verify_batch, *t) for t in tasks]
+        for fu in cf.as_completed(futs):
+            if fu.exception():
+                print("ERR", fu.exception(), flush=True)
+
+
+def notes_missing():
+    """보기별 해설이 없는 문항만 모아 추가 생성 (은행 재빌드 후 새로 생긴 문항용)."""
+    os.makedirs(NOTES, exist_ok=True)
+    have = set()
+    for nf in os.listdir(NOTES):
+        for it in json.load(open(os.path.join(NOTES, nf)))["items"]:
+            have.add(it["id"])
+    bank = json.load(open(os.path.join(ROOT, "data", "bank", "bank.json")))
+    qs = [q for q in bank["questions"] if q["id"] not in have]
+    tasks = [(qs[i:i + 30], 900 + i // 30) for i in range(0, len(qs), 30)]
+    print(f"{len(qs)} missing -> {len(tasks)} batches", flush=True)
+    with cf.ThreadPoolExecutor(JOBS) as ex:
+        futs = [ex.submit(notes_batch, *t) for t in tasks]
+        for fu in cf.as_completed(futs):
+            if fu.exception():
+                print("ERR", fu.exception(), flush=True)
+
+
 if __name__ == "__main__":
-    {"enrich": enrich, "generate": generate, "notes": notes}[sys.argv[1]]()
+    {"enrich": enrich, "generate": generate, "notes": notes, "verify": verify, "notes_missing": notes_missing}[sys.argv[1]]()

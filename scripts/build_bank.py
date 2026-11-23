@@ -30,8 +30,15 @@ def sql(v):
     return "'" + str(v).replace("'", "''") + "'"
 
 
+COVER_JUNK = re.compile(r"\s*기출문제 & 정답(?: 및 해설)?\s*터활용능력 1급 상시 \d+적인 용도로만 사용할 수 있습니다\. 허락 없이 복제하거나 (?:없)?습니다\.")
+
+
+def clean_text(t):
+    return COVER_JUNK.sub("", t)
+
+
 def clean_opt(o):
-    return re.sub(r"\s+", " ", o).strip()
+    return re.sub(r"\s+", " ", clean_text(o)).strip()
 
 
 def main():
@@ -64,7 +71,7 @@ def main():
             qid = (f"p{sid}-{q['no']}" if is_exam else f"t{sid[6:]}-{q['no']}")
             questions.append({
                 "id": qid, "source": sid, "source_no": q["no"], "subject": subject, "topic": e["topic"],
-                "stem": q["stem"], "table": None, "code": None, "options": [clean_opt(o) for o in q["options"]],
+                "stem": clean_text(q["stem"]), "table": None, "code": None, "options": [clean_opt(o) for o in q["options"]],
                 "answer": answer, "explanation": expl, "figures": q["figures"], "options_figure": q["optionsFigure"],
                 "difficulty": None,
             })

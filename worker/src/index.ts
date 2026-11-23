@@ -222,7 +222,7 @@ const auth = async (c: C, next: () => Promise<void>) => {
   c.executionCtx.waitUntil(c.env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(now(), u.id).run());
   await next();
 };
-for (const p of ["/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom"]) {
+for (const p of ["/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports"]) {
   app.use(p, auth);
 }
 
@@ -462,7 +462,23 @@ app.delete("/api/bookmarks/:qid", async (c) => {
   return c.json({ ok: true });
 });
 
-/* ---------- 맞춤 문제(오답·북마크·랜덤·주제) ---------- */
+/* ---------- 맞춤 문제(오답·북마크·랜덤·주제) ----------
+   우선순위: 아직 안 푼 문제 → 기출 원본(실제 시험) → 문제집 → 예상 문제, 같은 단계 안에서는 무작위 */
+const PRIORITY = `(SELECT COUNT(*) FROM answers x JOIN attempts a ON a.id=x.attempt_id WHERE a.user_id=? AND x.qid=q.id) > 0,
+  CASE WHEN q.source GLOB '[0-9]*' THEN 0 WHEN q.source LIKE 'topic-%' THEN 1 ELSE 2 END, RANDOM()`;
+
+/* 문제 오류 신고: 신고된 문제는 랜덤·모의고사 출제에서 빠진다 */
+app.post("/api/reports", async (c) => {
+  const u = c.get("user");
+  const b = await c.req.json<{ qid: string; reason?: string }>();
+  await c.env.DB.prepare("INSERT OR REPLACE INTO reports (qid, user_id, reason, created_at) VALUES (?,?,?,?)")
+    .bind(b.qid, u.id, (b.reason || "").slice(0, 300), now()).run();
+  return c.json({ ok: true });
+});
+app.get("/api/reports", async (c) => {
+  const rs = await c.env.DB.prepare("SELECT r.qid, r.reason, r.created_at, us.name FROM reports r JOIN users us ON us.id=r.user_id ORDER BY r.created_at DESC LIMIT 200").all();
+  return c.json({ reports: rs.results });
+});
 app.post("/api/custom", async (c) => {
   const u = c.get("user");
   const b = await c.req.json<{ kind: "wrong" | "bookmark" | "random" | "topic" | "mock"; subject?: number; topic?: string; count?: number; source?: "all" | "past" | "syn" }>();
@@ -484,19 +500,20 @@ app.post("/api/custom", async (c) => {
     // 실제 시험 구성: 과목별 20문항, 아직 안 푼 문제 우선
     for (const s of [1, 2, 3]) {
       const rs = await c.env.DB.prepare(
-        `SELECT q.id FROM questions q WHERE q.subject=? AND q.source NOT LIKE 'topic-%'
-         ORDER BY (SELECT COUNT(*) FROM answers x JOIN attempts a ON a.id=x.attempt_id WHERE a.user_id=? AND x.qid=q.id), RANDOM() LIMIT 20`,
+        `SELECT q.id FROM questions q WHERE q.subject=? AND q.source NOT LIKE 'topic-%' AND q.id NOT IN (SELECT qid FROM reports)
+         ORDER BY ${PRIORITY} LIMIT 20`,
       ).bind(s, u.id).all<{ id: string }>();
       ids.push(...rs.results.map((r) => r.id));
     }
   } else {
     const where: string[] = [];
     const args: unknown[] = [];
-    if (b.subject) { where.push("subject=?"); args.push(b.subject); }
-    if (b.kind === "topic" && b.topic) { where.push("topic=?"); args.push(b.topic); }
-    if (b.source === "past") where.push("source NOT IN ('syn')");
-    if (b.source === "syn") where.push("source='syn'");
-    const rs = await c.env.DB.prepare(`SELECT id FROM questions ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY RANDOM() LIMIT ?`).bind(...args, count).all<{ id: string }>();
+    if (b.subject) { where.push("q.subject=?"); args.push(b.subject); }
+    if (b.kind === "topic" && b.topic) { where.push("q.topic=?"); args.push(b.topic); }
+    if (b.source === "past") where.push("q.source NOT IN ('syn')");
+    if (b.source === "syn") where.push("q.source='syn'");
+    where.push("q.id NOT IN (SELECT qid FROM reports)");
+    const rs = await c.env.DB.prepare(`SELECT q.id FROM questions q WHERE ${where.join(" AND ")} ORDER BY ${PRIORITY} LIMIT ?`).bind(...args, u.id, count).all<{ id: string }>();
     ids = rs.results.map((r) => r.id);
   }
   if (!ids.length) throw new HTTPError(404, b.kind === "wrong" ? "아직 틀린 문제가 없어요" : b.kind === "bookmark" ? "북마크한 문제가 없어요" : "조건에 맞는 문제가 없어요");
