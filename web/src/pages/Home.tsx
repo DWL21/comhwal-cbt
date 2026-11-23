@@ -5,6 +5,7 @@ import { api, getSession, setSession, SUBJECTS, timeAgo } from "../api";
 import type { FeedAttempt, MatchRow, Me, Question, SetMeta } from "../types";
 import { customTitle } from "./Exam";
 
+const MAIN_ROOM = "HJ2026";
 type StatRow = { user_id: string; subject: number; topic: string; n: number; ok: number };
 type Start = { setId: string; title: string; count: number } | null;
 
@@ -189,7 +190,7 @@ export default function Home() {
               </span>
             ))}
           </div>
-          <button className="room-code" onClick={copyCode} title="초대 링크 복사"><Copy size={12} style={{ verticalAlign: -1, marginRight: 4 }} />{s.roomCode}</button>
+          {s.roomCode !== MAIN_ROOM && <button className="room-code" onClick={copyCode} title="초대 링크 복사"><Copy size={12} style={{ verticalAlign: -1, marginRight: 4 }} />{s.roomCode}</button>}
           <button className="btn ghost sm icon-btn" onClick={theme.toggle} aria-label="테마 전환">{theme.dark ? <Sun size={16} /> : <Moon size={16} />}</button>
           <button className="btn ghost sm icon-btn" onClick={leave} aria-label="나가기"><LogOut size={16} /></button>
         </div>
@@ -199,7 +200,7 @@ export default function Home() {
         <section className="hero">
           <div>
             <h1>{s.name}님, 오늘 한 회차 더 풀어요</h1>
-            <p>{partner ? `${partner.name}님과 같은 회차를 풀면 결과 화면에서 문항별로 답을 비교할 수 있어요.` : `짝에게 방 코드 ${s.roomCode}를 알려 주면 같이 공부할 수 있어요.`}</p>
+            <p>{partner ? `${partner.name}님과 같은 회차를 풀면 결과 화면에서 문항별로 답을 비교할 수 있어요.` : s.roomCode === MAIN_ROOM ? "짝이 첫 화면에서 이름을 고르고 들어오면 여기서 같이 보여요." : `짝에게 방 코드 ${s.roomCode}를 알려 주면 같이 공부할 수 있어요.`}</p>
             <div className="versus">
               <div className="versus-item"><span className="label">내 실전 평균</span><span className="val">{my.avg ?? "—"}{my.avg != null && <small style={{ fontSize: 13 }}>점</small>}</span></div>
               <div className="versus-item"><span className="label">푼 문제</span><span className="val">{my.solved}<small className="muted" style={{ fontSize: 13 }}> / {stats?.bankSize ?? "—"}</small></span></div>

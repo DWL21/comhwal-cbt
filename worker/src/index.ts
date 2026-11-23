@@ -6,6 +6,8 @@ type Env = {
   BUCKET: R2Bucket;
   BANK_VERSION: string;
   ALLOWED_ORIGINS: string;
+  MEMBER_PINS: string;   // secret: {"현":"....","주연":"...."}
+  MAIN_ROOM: string;     // 두 사람 전용 방 코드
 };
 type User = { id: string; room_code: string; name: string };
 type Vars = { user: User };
@@ -166,8 +168,33 @@ app.post("/api/rooms", async (c) => {
   return c.json({ roomCode: code, userId: user.id, token: user.token, name });
 });
 
+/* 전용 방 로그인: 닉네임(현/주연) + 휴대폰 뒷 4자리 */
+const failures = new Map<string, { n: number; until: number }>();
+app.post("/api/login", async (c) => {
+  const b = await c.req.json<{ name: string; pin: string }>();
+  const pins: Record<string, string> = JSON.parse(c.env.MEMBER_PINS || "{}");
+  const name = (b.name || "").trim();
+  if (!(name in pins)) throw new HTTPError(400, "닉네임을 선택해 주세요");
+  const f = failures.get(name);
+  if (f && f.until > now()) throw new HTTPError(429, "여러 번 틀렸어요. 1분 뒤에 다시 시도해 주세요");
+  if (String(b.pin || "") !== pins[name]) {
+    const n = (f?.n ?? 0) + 1;
+    failures.set(name, { n, until: n >= 5 ? now() + 60_000 : 0 });
+    throw new HTTPError(401, "번호가 맞지 않아요");
+  }
+  failures.delete(name);
+  const code = c.env.MAIN_ROOM;
+  await c.env.DB.prepare("INSERT OR IGNORE INTO rooms (code, name, created_at) VALUES (?,?,?)").bind(code, "현·주연 스터디", now()).run();
+  const ex = await c.env.DB.prepare("SELECT id, token FROM users WHERE room_code=? AND name=?").bind(code, name).first<{ id: string; token: string }>();
+  if (ex) return c.json({ roomCode: code, userId: ex.id, token: ex.token, name });
+  const user = { id: rid(), token: rid(32) };
+  await c.env.DB.prepare("INSERT INTO users (id, room_code, name, token, created_at, last_seen) VALUES (?,?,?,?,?,?)").bind(user.id, code, name, user.token, now(), now()).run();
+  return c.json({ roomCode: code, userId: user.id, token: user.token, name });
+});
+
 app.post("/api/rooms/:code/join", async (c) => {
   const code = c.req.param("code").toUpperCase();
+  if (code === c.env.MAIN_ROOM) throw new HTTPError(403, "이 방은 첫 화면에서 이름을 골라 들어와 주세요");
   const body = await c.req.json<{ name: string }>();
   const name = (body.name || "").trim().slice(0, 12);
   if (!name) throw new HTTPError(400, "닉네임을 입력해 주세요");

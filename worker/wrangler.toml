@@ -10,6 +10,7 @@ workers_dev = true
 
 [vars]
 BANK_VERSION = "v2"
+MAIN_ROOM = "HJ2026"
 ALLOWED_ORIGINS = "https://cbt.simplyimg.com,https://comhwal-cbt-52a.pages.dev"
 
 [[d1_databases]]
