@@ -138,11 +138,11 @@ export default function Result() {
 
   return (
     <>
-      <div className="topbar"><div className="topbar-in">
+      <div className="topbar result-top"><div className="topbar-in">
         <Link to="/" className="btn ghost sm"><ArrowLeft size={16} />홈</Link>
         <strong style={{ fontSize: 15 }}>{title}</strong>
         <div className="spacer" />
-        {wrongCount > 0 && mine && <button className="btn sm" onClick={retryWrong}><RotateCcw size={15} />틀린 {wrongCount}문제 다시 풀기</button>}
+        {wrongCount > 0 && mine && <button className="btn sm" onClick={retryWrong}><RotateCcw size={15} />틀린 {wrongCount}문제<span className="lbl">&nbsp;다시 풀기</span></button>}
       </div></div>
       <div className="page">
         {sp.get("timeout") && <p className="chip fail" style={{ marginBottom: 12 }}>시간이 끝나 자동 제출됐어요</p>}

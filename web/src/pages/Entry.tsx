@@ -53,7 +53,7 @@ export default function Entry() {
             ))}
           </div>
         </div>
-        <p style={{ fontSize: 13, color: "#7d879d" }}>파랑은 내 답, 주황 테두리는 짝의 답</p>
+        <p className="entry-legend" style={{ fontSize: 13, color: "#7d879d" }}>파랑은 내 답, 주황 테두리는 짝의 답</p>
       </aside>
       <main className="entry-main">
         <form className="entry-card" onSubmit={submit}>

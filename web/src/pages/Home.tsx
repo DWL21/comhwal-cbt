@@ -131,7 +131,8 @@ export default function Home() {
   };
 
   const copyCode = async () => {
-    try { await navigator.clipboard.writeText(s.roomCode); setToast("방 코드를 복사했어요"); } catch { setToast(`방 코드: ${s.roomCode}`); }
+    const link = `${location.origin}/enter?code=${s.roomCode}`;
+    try { await navigator.clipboard.writeText(link); setToast("초대 링크를 복사했어요"); } catch { setToast(`방 코드: ${s.roomCode}`); }
   };
   const leave = () => {
     if (!confirm("이 기기에서 나갈까요? 같은 방 코드와 닉네임으로 다시 들어오면 기록이 이어져요.")) return;
@@ -178,7 +179,7 @@ export default function Home() {
       <header className="topbar">
         <div className="topbar-in">
           <Link to="/" className="brand"><span className="brand-mark"><BookOpen size={15} /></span>컴활 1급 CBT</Link>
-          <span className="muted" style={{ fontSize: 14 }}>{me?.room.name}</span>
+          <span className="muted room-name" style={{ fontSize: 14 }}>{me?.room.name}</span>
           <div className="spacer" />
           <div className="members">
             {me?.members.map((m) => (
@@ -188,7 +189,7 @@ export default function Home() {
               </span>
             ))}
           </div>
-          <button className="room-code" onClick={copyCode} title="방 코드 복사"><Copy size={12} style={{ verticalAlign: -1, marginRight: 4 }} />{s.roomCode}</button>
+          <button className="room-code" onClick={copyCode} title="초대 링크 복사"><Copy size={12} style={{ verticalAlign: -1, marginRight: 4 }} />{s.roomCode}</button>
           <button className="btn ghost sm icon-btn" onClick={theme.toggle} aria-label="테마 전환">{theme.dark ? <Sun size={16} /> : <Moon size={16} />}</button>
           <button className="btn ghost sm icon-btn" onClick={leave} aria-label="나가기"><LogOut size={16} /></button>
         </div>
@@ -251,7 +252,7 @@ export default function Home() {
             </div>
           </div>
           <div className="section-head" style={{ marginTop: 24 }}><h2 style={{ fontSize: 15.5 }}>유형별 문제집</h2></div>
-          <div className="grid-3">
+          <div className="grid-3 tiles-2sm">
             {topics.map((x) => (
               <button className="tile" key={x.id} onClick={() => openStart(x.id, x.title, x.count)}>
                 <strong><Target size={16} />{x.title}</strong><span>{x.subtitle ?? ""} · {x.count}문항</span>
@@ -271,8 +272,8 @@ export default function Home() {
                     {topicRows.map((r) => (
                       <tr key={r.subject + r.topic}>
                         <td><div style={{ fontWeight: 600, fontSize: 13.5 }}>{r.topic}</div><div className="muted" style={{ fontSize: 12 }}>{SUBJECTS[r.subject]} · {r.mn}문항</div></td>
-                        <td style={{ minWidth: 110 }}><div className="rate"><div className={`bar ${(r.me ?? 0) < 0.6 ? "weak" : ""}`}><i style={{ width: `${(r.me ?? 0) * 100}%` }} /></div><span>{Math.round((r.me ?? 0) * 100)}%</span></div></td>
-                        {partner && <td style={{ minWidth: 110 }}>{r.p != null ? <div className="rate"><div className="bar partner"><i style={{ width: `${r.p * 100}%` }} /></div><span>{Math.round(r.p * 100)}%</span></div> : <span className="muted">—</span>}</td>}
+                        <td className="rate-cell"><div className="rate"><div className={`bar ${(r.me ?? 0) < 0.6 ? "weak" : ""}`}><i style={{ width: `${(r.me ?? 0) * 100}%` }} /></div><span>{Math.round((r.me ?? 0) * 100)}%</span></div></td>
+                        {partner && <td className="rate-cell">{r.p != null ? <div className="rate"><div className="bar partner"><i style={{ width: `${r.p * 100}%` }} /></div><span>{Math.round(r.p * 100)}%</span></div> : <span className="muted">—</span>}</td>}
                         <td><button className="btn sm ghost" onClick={() => custom("topic", { topic: r.topic, subject: r.subject, count: 20 })}>연습</button></td>
                       </tr>
                     ))}
