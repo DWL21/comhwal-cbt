@@ -1,0 +1,22 @@
+name = "comhwal-cbt-api"
+main = "src/index.ts"
+compatibility_date = "2025-06-01"
+# 프론트(정적)는 Pages 커스텀 도메인 cbt.simplyimg.com, API·이미지 경로만 Worker 라우트
+routes = [
+  { pattern = "cbt.simplyimg.com/api/*", zone_name = "simplyimg.com" },
+  { pattern = "cbt.simplyimg.com/img/*", zone_name = "simplyimg.com" }
+]
+workers_dev = true
+
+[vars]
+BANK_VERSION = "v1"
+ALLOWED_ORIGINS = "https://cbt.simplyimg.com,https://comhwal-cbt-52a.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "comhwal-cbt"
+database_id = "5710ed35-5373-475d-94cb-c47e7ec854d6"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "comhwal-cbt"
