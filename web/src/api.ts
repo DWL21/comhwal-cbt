@@ -59,7 +59,7 @@ export const imgUrl = (name: string) => `${BASE}/img/${name}`;
 const setCache = new Map<string, Promise<SetPayload>>();
 export function loadSet(id: string) {
   if (!setCache.has(id)) {
-    const p = api<SetPayload>(`/api/sets/${id}`);
+    const p = api<SetPayload>(`/api/sets/${id}`, { cache: "no-cache" });
     p.catch(() => setCache.delete(id));
     setCache.set(id, p);
   }
@@ -69,7 +69,7 @@ export function loadSet(id: string) {
 export async function loadQuestionsByIds(ids: string[]): Promise<Question[]> {
   const out: Question[] = [];
   for (let i = 0; i < ids.length; i += 60) {
-    const r = await api<{ questions: Question[] }>(`/api/questions?ids=${ids.slice(i, i + 60).join(",")}`);
+    const r = await api<{ questions: Question[] }>(`/api/questions?ids=${ids.slice(i, i + 60).join(",")}`, { cache: "no-cache" });
     out.push(...r.questions);
   }
   return out;

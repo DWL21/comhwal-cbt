@@ -1,4 +1,4 @@
-import { Check, X } from "lucide-react";
+import { Check, Minus, X } from "lucide-react";
 import { CIRCLED, imgUrl } from "../api";
 import type { Question, Table } from "../types";
 
@@ -132,6 +132,12 @@ export default function QuestionView({ q, no, choice, onChoose, reveal, partnerC
                     <span className="opt-tags">
                       {isSel && <span className="chip accent">나</span>}
                       {p && <span className="chip partner">{partnerChoice!.name}</span>}
+                    </span>
+                  )}
+                  {reveal && q.optionNotes?.[i] && (
+                    <span className={`opt-note ${n === q.answer ? "ok" : ""}`}>
+                      {n === q.answer ? <Check size={13} /> : <Minus size={13} />}
+                      <span><RichText text={q.optionNotes[i]} /></span>
                     </span>
                   )}
                 </span>

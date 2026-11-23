@@ -1,4 +1,4 @@
-import { BookOpen, Bookmark, Copy, Dices, LogOut, Moon, Shuffle, Sun, Swords, Target, Users, XCircle } from "lucide-react";
+import { Zap, BookOpen, Bookmark, Copy, Dices, LogOut, Moon, Shuffle, Sun, Swords, Target, Users, XCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, getSession, setSession, SUBJECTS, timeAgo } from "../api";
@@ -214,6 +214,7 @@ export default function Home() {
             ) : (
               <button className="btn primary lg" onClick={() => custom("mock", {}, "exam")} disabled={busy}><Dices size={18} />랜덤 실전 모의고사</button>
             )}
+            <button className="btn lg" onClick={() => custom("random", { count: 20, source: "all" })} disabled={busy}><Zap size={18} />바로 채점 20문제</button>
           </div>
         </section>
 
@@ -293,7 +294,7 @@ export default function Home() {
                       <span className={`avatar ${a.user_id === s.userId ? "" : "partner"}`}>{a.user_name.slice(0, 1)}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{setTitle(a.set_id)}</div>
-                        <div className="muted" style={{ fontSize: 12.5 }}>{a.user_name} · {a.mode === "exam" ? "실전" : "연습"} · {timeAgo(a.started_at)}{a.match_id ? " · 동시 풀기" : ""}</div>
+                        <div className="muted" style={{ fontSize: 12.5 }}>{a.user_name} · {a.mode === "exam" ? "실전" : "바로 채점"} · {timeAgo(a.started_at)}{a.match_id ? " · 동시 풀기" : ""}</div>
                       </div>
                       {a.score ? (
                         <Link className={`chip ${a.score.pass ? "pass" : "fail"}`} to={`/attempt/${a.id}/result`}>{a.score.average}점</Link>
@@ -326,7 +327,7 @@ export default function Home() {
           ) : (
             <div className="stack" style={{ gap: 8 }}>
               <label className="mode-opt"><input type="radio" name="mode" checked={mode === "exam"} onChange={() => setMode("exam")} /><div><strong>실전 모드</strong><span>60분 타이머, 제출 후 한꺼번에 채점. 실제 CBT와 같아요.</span></div></label>
-              <label className="mode-opt"><input type="radio" name="mode" checked={mode === "practice"} onChange={() => setMode("practice")} /><div><strong>연습 모드</strong><span>한 문제 풀 때마다 정답과 해설을 바로 보여줘요.</span></div></label>
+              <label className="mode-opt"><input type="radio" name="mode" checked={mode === "practice"} onChange={() => setMode("practice")} /><div><strong>바로 채점 모드</strong><span>한 문제 풀면 바로 정답, 해설, 보기별 설명을 보여줘요.</span></div></label>
             </div>
           )}
         </div>

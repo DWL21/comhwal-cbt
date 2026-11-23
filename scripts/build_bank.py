@@ -128,16 +128,27 @@ def main():
         sets.append({"id": f"mock-{i + 1}", "kind": "mock", "title": f"예상 모의고사 {i + 1}회", "subtitle": "60문항 · 출제 방식 분석 기반", "ord": i + 1, "ids": ids})
     n_mock = len(prev_mocks) + n_new
 
+    # 보기별 해설(Codex) 병합
+    notes = {}
+    for nf in glob.glob(D("notes", "*.json")):
+        for it in json.load(open(nf))["items"]:
+            if len(it["notes"]) == 4:
+                notes[it["id"]] = it["notes"]
+    for q in questions:
+        q["option_notes"] = notes.get(q["id"])
+    print(f"option notes: {sum(1 for q in questions if q['option_notes'])}/{len(questions)}")
+
     os.makedirs(D("bank"), exist_ok=True)
     json.dump({"questions": questions, "sets": sets}, open(D("bank", "bank.json"), "w"), ensure_ascii=False)
     lines = ["DELETE FROM questions;", "DELETE FROM sets;"]
     for q in questions:
         lines.append(
-            "INSERT INTO questions (id, source, source_no, subject, topic, stem, table_json, code, options_json, answer, explanation, figures_json, options_figure, difficulty) VALUES ("
+            "INSERT INTO questions (id, source, source_no, subject, topic, stem, table_json, code, options_json, answer, explanation, figures_json, options_figure, difficulty, option_notes) VALUES ("
             + ",".join([sql(q["id"]), sql(q["source"]), sql(q["source_no"]), sql(q["subject"]), sql(q["topic"]), sql(q["stem"]),
                         sql(json.dumps(q["table"], ensure_ascii=False) if q["table"] else None), sql(q["code"]),
                         sql(json.dumps(q["options"], ensure_ascii=False)), sql(q["answer"]), sql(q["explanation"]),
-                        sql(json.dumps(q["figures"], ensure_ascii=False)), sql(q["options_figure"]), sql(q["difficulty"])]) + ");")
+                        sql(json.dumps(q["figures"], ensure_ascii=False)), sql(q["options_figure"]), sql(q["difficulty"]),
+                        sql(json.dumps(q["option_notes"], ensure_ascii=False) if q["option_notes"] else None)]) + ");")
     for s in sets:
         lines.append("INSERT INTO sets (id, kind, title, subtitle, ord, question_ids) VALUES (" + ",".join(
             [sql(s["id"]), sql(s["kind"]), sql(s["title"]), sql(s["subtitle"]), sql(s["ord"]), sql(json.dumps(s["ids"]))]) + ");")

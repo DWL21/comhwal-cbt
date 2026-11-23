@@ -163,6 +163,7 @@ export default function Exam() {
       if (tg?.closest?.("input, textarea, dialog") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (["1", "2", "3", "4"].includes(e.key)) choose(cur, Number(e.key));
       else if (e.key === "ArrowRight") go(cur + 1);
+      else if (e.key === "Enter" && !isExam && qs[cur] && ans[qs[cur].id]?.choice != null && !(e.target as HTMLElement)?.closest?.("button")) go(cur + 1);
       else if (e.key === "ArrowLeft") go(cur - 1);
       else if (e.key.toLowerCase() === "f") toggleFlag(cur);
     };
@@ -176,6 +177,7 @@ export default function Exam() {
   }, [cur]);
 
   const unanswered = useMemo(() => qs.filter((q) => ans[q.id]?.choice == null).length, [qs, ans]);
+  const practiceRight = useMemo(() => qs.filter((q) => ans[q.id]?.choice === q.answer).length, [qs, ans]);
   const partner = match?.participants.find((p) => p.user_id !== me?.userId);
 
   if (error) return <div className="lobby"><div className="panel lobby-card"><strong>시험을 불러오지 못했어요</strong><p className="muted">{error}</p><button className="btn" onClick={() => nav("/")}>홈으로</button></div></div>;
@@ -193,7 +195,7 @@ export default function Exam() {
         <div className="cbt-head-in">
           <div className="cbt-title">
             <strong>{title}</strong>
-            <span>{isExam ? "실전 모드 · 제출 후 채점" : "연습 모드 · 바로 정답 확인"} · 수험자 {me?.name}</span>
+            <span>{isExam ? "실전 모드 · 제출 후 채점" : "바로 채점 모드 · 한 문제씩 정답·해설"} · 수험자 {me?.name}</span>
           </div>
           <div className="cbt-info">
             <div className="info-cell">
@@ -204,6 +206,12 @@ export default function Exam() {
               <span className="k">전체 문제</span>
               <span className="v num">{qs.length}</span>
             </div>
+            {!isExam && (
+              <div className="info-cell">
+                <span className="k">맞힌 문제</span>
+                <span className="v num" style={{ color: "var(--correct)" }}>{practiceRight}<span className="muted" style={{ fontSize: 13, fontWeight: 600 }}> / {qs.length - unanswered}</span></span>
+              </div>
+            )}
             <div className="info-cell">
               <span className="k">안 푼 문제</span>
               <span className="v num" style={{ color: unanswered ? "var(--wrong)" : undefined }}>{unanswered}</span>
@@ -245,6 +253,16 @@ export default function Exam() {
               <>
                 <div className="subject-band">{q.subject}과목 {SUBJECTS[q.subject]}</div>
                 <QuestionView q={q} no={cur + 1} choice={ans[q.id]?.choice ?? null} onChoose={(n) => choose(cur, n)} reveal={practiceReveal(q)} showMeta={!isExam} />
+                {practiceReveal(q) && (
+                  <div className="next-row">
+                    {cur < qs.length - 1 ? (
+                      <button className="btn primary lg" onClick={() => go(cur + 1)} autoFocus>다음 문제<ChevronRight size={18} /></button>
+                    ) : (
+                      <button className="btn primary lg" onClick={() => confirmRef.current?.showModal()}>결과 보기<ChevronRight size={18} /></button>
+                    )}
+                    <span className="muted" style={{ fontSize: 13 }}><span className="kbd">Enter</span> 또는 <span className="kbd">→</span></span>
+                  </div>
+                )}
               </>
             ) : (
               qs.map((qq, i) => (
@@ -293,7 +311,7 @@ export default function Exam() {
             })}
           </div>
           <div className="omr-foot">
-            <button className="btn primary" onClick={() => confirmRef.current?.showModal()} disabled={submitting}><Send size={16} />{isExam ? "답안 제출" : "연습 끝내기"}</button>
+            <button className="btn primary" onClick={() => confirmRef.current?.showModal()} disabled={submitting}><Send size={16} />{isExam ? "답안 제출" : "끝내고 결과 보기"}</button>
             <button className="btn ghost sm omr-toggle" onClick={() => setOmrOpen(false)}>닫기</button>
           </div>
         </aside>
@@ -318,7 +336,7 @@ export default function Exam() {
 
       <dialog className="sheet" ref={confirmRef} onClick={(e) => e.target === confirmRef.current && confirmRef.current?.close()}>
         <div className="sheet-body">
-          <h3>{isExam ? "답안을 제출할까요?" : "연습을 끝낼까요?"}</h3>
+          <h3>{isExam ? "답안을 제출할까요?" : "여기까지 풀고 끝낼까요?"}</h3>
           <p style={{ margin: 0, color: "var(--ink-2)" }}>
             {unanswered > 0 ? <>안 푼 문제가 <b style={{ color: "var(--wrong)" }}>{unanswered}개</b> 있어요. 제출하면 오답으로 채점돼요.</> : "모든 문제에 답했어요."}
             {isExam && " 제출 후에는 답을 바꿀 수 없어요."}

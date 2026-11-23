@@ -253,5 +253,76 @@ def generate():
                 print("ERR", fu.exception(), flush=True)
 
 
+# ---------------- 3) 보기별 해설 ----------------
+NOTES = os.path.join(ROOT, "data", "notes")
+NOTES_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["items"],
+    "properties": {"items": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False, "required": ["id", "notes"],
+        "properties": {
+            "id": {"type": "string"},
+            "notes": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "string"}},
+        }}}},
+}
+
+
+def bank_q_text(q):
+    lines = [f"[id={q['id']}] {q['stem']}"]
+    if q.get("table"):
+        t = q["table"]
+        lines.append("  표: " + " | ".join(t["header"]) + " / " + " / ".join(" | ".join(r) for r in t["rows"]))
+    if q.get("code"):
+        lines.append("  코드:\n" + q["code"])
+    if q.get("figures"):
+        lines.append(f"  (그림: {', '.join(q['figures'])})")
+    if q.get("options_figure"):
+        lines.append(f"  (보기 그림: {q['options_figure']})")
+    for i, o in enumerate(q["options"]):
+        lines.append(f"  {'①②③④'[i]} {o}")
+    lines.append(f"  정답: {'①②③④'[q['answer'] - 1]}")
+    if q.get("explanation"):
+        lines.append("  기존 해설: " + q["explanation"].replace("\n", " ")[:800])
+    return "\n".join(lines)
+
+
+def notes_batch(qs, part):
+    out = os.path.join(NOTES, f"part{part:03d}.json")
+    if os.path.exists(out):
+        return
+    images = []
+    for q in qs:
+        for f in (q.get("figures") or []) + ([q["options_figure"]] if q.get("options_figure") else []):
+            images.append(os.path.join(PARSED, "img", f))
+    prompt = f"""너는 컴퓨터활용능력 1급 필기 전문 강사다. 아래 각 문제의 보기 ①②③④ 하나하나에 대한 짧은 해설을 JSON으로 써라.
+{COMMON_RULES}
+첨부 이미지는 문제 그림이며 본문의 '(그림: 파일명)' 순서대로 첨부되어 있다.
+
+규칙:
+- notes는 보기 순서대로 정확히 4개. 각 1~2문장, 60자 안팎.
+- 정답 보기: 왜 정답인지(‘옳지 않은 것’ 문제면 어디가 틀렸고 바른 내용은 무엇인지).
+- 오답 보기: ‘옳지 않은 것’ 문제면 왜 옳은 설명인지, ‘옳은 것’ 문제면 틀린 부분을 바르게 고친 내용. 용어 문제면 그 보기 용어의 뜻.
+- 계산/결과 문제는 그 보기 값이 나오려면 무엇을 잘못했는지 또는 어떻게 계산되는지.
+- 보기 번호(①)나 ‘정답’, ‘오답’ 같은 말로 시작하지 말고 내용만. 마크다운 굵게(**)만 허용.
+- 주어진 정답은 그대로 따른다.
+
+문제:
+""" + "\n\n".join(bank_q_text(q) for q in qs)
+    run_codex(prompt, NOTES_SCHEMA, out, images, tag=f"notes-{part:03d}")
+    print(f"done notes {part}", flush=True)
+
+
+def notes():
+    os.makedirs(NOTES, exist_ok=True)
+    bank = json.load(open(os.path.join(ROOT, "data", "bank", "bank.json")))
+    qs = bank["questions"]
+    tasks = [(qs[i:i + 30], i // 30) for i in range(0, len(qs), 30)]
+    print(f"{len(tasks)} notes batches", flush=True)
+    with cf.ThreadPoolExecutor(JOBS) as ex:
+        futs = [ex.submit(notes_batch, *t) for t in tasks]
+        for fu in cf.as_completed(futs):
+            if fu.exception():
+                print("ERR", fu.exception(), flush=True)
+
+
 if __name__ == "__main__":
-    {"enrich": enrich, "generate": generate}[sys.argv[1]]()
+    {"enrich": enrich, "generate": generate, "notes": notes}[sys.argv[1]]()

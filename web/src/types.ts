@@ -3,6 +3,7 @@ export type Question = {
   id: string; source: string; sourceNo: number | null; subject: 1 | 2 | 3; topic: string | null;
   stem: string; table: Table | null; code: string | null; options: string[]; answer: number;
   explanation: string | null; figures: string[]; optionsFigure: string | null; difficulty: number | null;
+  optionNotes: string[] | null;
 };
 export type SetMeta = { id: string; kind: "past" | "mock" | "topic"; title: string; subtitle: string | null; ord: number; count: number };
 export type SetPayload = { id: string; kind: string; title: string; subtitle: string | null; questions: Question[] };

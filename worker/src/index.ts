@@ -55,7 +55,7 @@ async function cachedJson(c: C, key: string, ttl: number, produce: () => Promise
   const res = new Response(body, {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": `public, max-age=${ttl}`,
+      "Cache-Control": `public, max-age=${Math.min(ttl, 300)}, s-maxage=${ttl}`,
       ETag: `"${c.env.BANK_VERSION}-${key}"`,
     },
   });
@@ -68,12 +68,14 @@ type QRow = {
   id: string; source: string; source_no: number | null; subject: number; topic: string | null;
   stem: string; table_json: string | null; code: string | null; options_json: string; answer: number;
   explanation: string | null; figures_json: string | null; options_figure: string | null; difficulty: number | null;
+  option_notes: string | null;
 };
 const toQ = (r: QRow) => ({
   id: r.id, source: r.source, sourceNo: r.source_no, subject: r.subject, topic: r.topic, stem: r.stem,
   table: r.table_json ? JSON.parse(r.table_json) : null, code: r.code, options: JSON.parse(r.options_json),
   answer: r.answer, explanation: r.explanation, figures: r.figures_json ? JSON.parse(r.figures_json) : [],
   optionsFigure: r.options_figure, difficulty: r.difficulty,
+  optionNotes: r.option_notes ? (JSON.parse(r.option_notes) as string[]) : null,
 });
 
 async function loadQuestions(env: Env, ids: string[]) {

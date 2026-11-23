@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS questions (
   explanation TEXT,
   figures_json TEXT,
   options_figure TEXT,
-  difficulty INTEGER
+  difficulty INTEGER,
+  option_notes TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_q_subject_topic ON questions(subject, topic);
 
