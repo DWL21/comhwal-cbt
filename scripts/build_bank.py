@@ -76,6 +76,8 @@ def main():
                 "difficulty": None,
             })
             ids.append(qid)
+        if not ids:
+            continue
         if sid.startswith("topic"):
             t, sub = TOPIC_TITLES[sid]
             sets.append({"id": sid, "kind": "topic", "title": t, "subtitle": sub, "ord": int(sid[6:]), "ids": ids})
