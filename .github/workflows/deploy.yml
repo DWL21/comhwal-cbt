@@ -1,0 +1,111 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "D1 문제 은행(seed.sql)도 다시 적재"
+        type: boolean
+        default: false
+
+# 같은 브랜치 배포가 겹치지 않도록 직렬화 (진행 중인 배포는 취소하지 않고 끝까지)
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  WRANGLER: npx --yes wrangler@4
+  NODE_VERSION: "22"
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      worker: ${{ steps.out.outputs.worker }}
+      web: ${{ steps.out.outputs.web }}
+      seed: ${{ steps.out.outputs.seed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        if: github.event_name == 'push'
+        with:
+          filters: |
+            worker:
+              - 'worker/**'
+            web:
+              - 'web/**'
+            seed:
+              - 'data/bank/seed.sql'
+      - id: out
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "worker=true" >> "$GITHUB_OUTPUT"
+            echo "web=true" >> "$GITHUB_OUTPUT"
+            echo "seed=${{ inputs.seed }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "worker=${{ steps.filter.outputs.worker }}" >> "$GITHUB_OUTPUT"
+            echo "web=${{ steps.filter.outputs.web }}" >> "$GITHUB_OUTPUT"
+            echo "seed=${{ steps.filter.outputs.seed }}" >> "$GITHUB_OUTPUT"
+          fi
+
+  seed:
+    needs: changes
+    if: needs.changes.outputs.seed == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Load seed.sql into D1
+        run: $WRANGLER d1 execute comhwal-cbt --remote --file=../data/bank/seed.sql -y
+
+  worker:
+    needs: [changes, seed]
+    # seed 가 건너뛰어졌거나 성공했을 때만. seed 가 바뀌면 worker 도 배포
+    if: >-
+      always() &&
+      (needs.seed.result == 'success' || needs.seed.result == 'skipped') &&
+      (needs.changes.outputs.worker == 'true' || needs.changes.outputs.seed == 'true')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: Deploy Worker comhwal-cbt-api
+        run: $WRANGLER deploy
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Deploy Pages comhwal-cbt
+        run: $WRANGLER pages deploy dist --project-name comhwal-cbt --branch main --commit-dirty=true

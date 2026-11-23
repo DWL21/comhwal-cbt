@@ -17,6 +17,21 @@ MODEL=gpt-6.2-sol .venv/bin/python -I scripts/codex_jobs.py generate     # Codex
 ```
 
 ## 배포
+
+### 자동 배포 (GitHub Actions)
+`main` 에 push 하면 `.github/workflows/deploy.yml` 이 바뀐 경로만 골라 병렬로 Cloudflare 에 배포한다.
+
+| 바뀐 경로 | 하는 일 |
+|---|---|
+| `worker/**` | `npm ci` → `tsc --noEmit` → `wrangler deploy` (Worker `comhwal-cbt-api`) |
+| `web/**` | `npm ci` → `npm run build` → `wrangler pages deploy dist --project-name comhwal-cbt --branch main` |
+| `data/bank/seed.sql` | `wrangler d1 execute comhwal-cbt --remote --file=data/bank/seed.sql` 후 Worker 도 배포 (seed 가 끝나야 Worker 배포 시작) |
+
+- 수동 전체 배포: Actions → Deploy → Run workflow (Worker + Pages, `seed` 체크 시 D1 적재도). CLI: `gh workflow run deploy.yml --repo DWL21/comhwal-cbt -f seed=false`
+- 배포가 겹치지 않도록 `concurrency` 로 직렬화된다. `schema.sql` 변경과 `MEMBER_PINS` 같은 Worker 비밀값은 자동화하지 않으니 아래 수동 명령으로.
+- 필요한 저장소 시크릿: `CLOUDFLARE_API_TOKEN`(Workers Scripts·Workers Routes·Cloudflare Pages·D1 Edit), `CLOUDFLARE_ACCOUNT_ID`.
+
+### 수동 배포
 ```bash
 cd worker && npx wrangler d1 execute comhwal-cbt --remote --file=schema.sql
 npx wrangler d1 execute comhwal-cbt --remote --file=../data/bank/seed.sql
