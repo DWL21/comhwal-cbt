@@ -9,7 +9,7 @@ routes = [
 workers_dev = true
 
 [vars]
-BANK_VERSION = "v1"
+BANK_VERSION = "v2"
 ALLOWED_ORIGINS = "https://cbt.simplyimg.com,https://comhwal-cbt-52a.pages.dev"
 
 [[d1_databases]]

@@ -109,13 +109,24 @@ def main():
             questions.append(item)
             syn_by_subject[subject].append(qid)
 
+    # 이미 배포된 모의고사 회차 구성은 그대로 유지(응시 기록과 어긋나지 않게)하고, 남은 문제로 새 회차만 추가
+    valid = {q["id"] for q in questions}
+    prev_mocks = []
+    if os.path.exists(D("bank", "bank.json")):
+        prev = json.load(open(D("bank", "bank.json")))
+        prev_mocks = [s for s in prev["sets"] if s["kind"] == "mock" and all(i in valid for i in s["ids"])]
+    used = {i for s in prev_mocks for i in s["ids"]}
     rnd = random.Random(20261123)
-    for s in syn_by_subject.values():
-        rnd.shuffle(s)
-    n_mock = min(len(v) for v in syn_by_subject.values()) // 20
-    for i in range(n_mock):
-        ids = [q for s in (1, 2, 3) for q in syn_by_subject[s][i * 20:(i + 1) * 20]]
+    for k in syn_by_subject:
+        syn_by_subject[k] = [i for i in syn_by_subject[k] if i not in used]
+        rnd.shuffle(syn_by_subject[k])
+    sets.extend(prev_mocks)
+    n_new = min(len(v) for v in syn_by_subject.values()) // 20
+    for j in range(n_new):
+        i = len(prev_mocks) + j
+        ids = [q for s in (1, 2, 3) for q in syn_by_subject[s][j * 20:(j + 1) * 20]]
         sets.append({"id": f"mock-{i + 1}", "kind": "mock", "title": f"예상 모의고사 {i + 1}회", "subtitle": "60문항 · 출제 방식 분석 기반", "ord": i + 1, "ids": ids})
+    n_mock = len(prev_mocks) + n_new
 
     os.makedirs(D("bank"), exist_ok=True)
     json.dump({"questions": questions, "sets": sets}, open(D("bank", "bank.json"), "w"), ensure_ascii=False)
@@ -131,7 +142,7 @@ def main():
         lines.append("INSERT INTO sets (id, kind, title, subtitle, ord, question_ids) VALUES (" + ",".join(
             [sql(s["id"]), sql(s["kind"]), sql(s["title"]), sql(s["subtitle"]), sql(s["ord"]), sql(json.dumps(s["ids"]))]) + ");")
     open(D("bank", "seed.sql"), "w").write("\n".join(lines) + "\n")
-    print(f"questions {len(questions)} (syn {sum(len(v) for v in syn_by_subject.values())}), sets {len(sets)} (mock {n_mock})")
+    print(f"questions {len(questions)} (syn {sum(1 for q in questions if q['source'] == 'syn')}), sets {len(sets)} (mock {n_mock})")
 
 
 if __name__ == "__main__":
