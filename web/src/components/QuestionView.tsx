@@ -1,6 +1,7 @@
 import { Check, Flag, Minus, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
+import FollowUp from "./FollowUp";
 import { CIRCLED, imgUrl } from "../api";
 import type { Question, Table } from "../types";
 
@@ -156,6 +157,9 @@ export default function QuestionView({ q, no, choice, onChoose, reveal, partnerC
             <p>{q.explanation ? <RichText text={q.explanation} /> : "해설이 아직 없어요."}</p>
             <ReportButton qid={q.id} />
           </div>
+        )}
+        {reveal && (
+          <FollowUp qid={q.id} title={`${sourceLabel(q)} · ${q.stem.split("\n")[0].slice(0, 80)}`} choice={choice} />
         )}
       </div>
     </article>

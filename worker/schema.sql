@@ -104,3 +104,17 @@ CREATE TABLE IF NOT EXISTS reports (
   created_at INTEGER NOT NULL,
   PRIMARY KEY (qid, user_id)
 );
+
+-- 꼬리 질문 기록 (방 단위로 두 사람이 함께 본다)
+CREATE TABLE IF NOT EXISTS qa (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  room_code TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  qid TEXT NOT NULL,
+  title TEXT NOT NULL,
+  question TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  ms INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_qa_room_q ON qa(room_code, qid, created_at);

@@ -8,6 +8,8 @@ type Env = {
   ALLOWED_ORIGINS: string;
   MEMBER_PINS: string;   // secret: {"현":"....","주연":"...."}
   MAIN_ROOM: string;     // 두 사람 전용 방 코드
+  CODEX_PROXY_URL: string;    // oracle과 같은 pahidc Codex 프록시 (Cloudflare Tunnel)
+  CODEX_PROXY_SECRET: string; // secret: 프록시와 공유하는 비밀
 };
 type User = { id: string; room_code: string; name: string };
 type Vars = { user: User };
@@ -204,7 +206,7 @@ const auth = async (c: C, next: () => Promise<void>) => {
   c.executionCtx.waitUntil(c.env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(now(), u.id).run());
   await next();
 };
-for (const p of ["/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports"]) {
+for (const p of ["/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports", "/api/ask", "/api/qa", "/api/qa/*"]) {
   app.use(p, auth);
 }
 
@@ -518,6 +520,99 @@ app.get("/api/room/stats", async (c) => {
   ).bind(u.room_code).all();
   const bank = await c.env.DB.prepare("SELECT COUNT(*) n FROM questions").first<{ n: number }>();
   return c.json({ rows: rs.results, totals: totals.results, bankSize: bank?.n ?? 0 });
+});
+
+/* ---------- 꼬리 질문 (oracle과 같은 pahidc Codex 프록시) ---------- */
+type QA = { id: number; room_code: string; user_id: string; name?: string; qid: string; title: string; question: string; answer: string; ms: number; created_at: number };
+
+function questionContext(q: QRow, myChoice: number | null) {
+  const C = ["①", "②", "③", "④"];
+  const opts: string[] = JSON.parse(q.options_json);
+  const notes: string[] | null = q.option_notes ? JSON.parse(q.option_notes) : null;
+  const lines = [`[${SUBJECT_NAMES[q.subject]}${q.topic ? " · " + q.topic : ""}] ${q.stem}`];
+  if (q.table_json) {
+    const t = JSON.parse(q.table_json) as { header: string[]; rows: string[][] };
+    lines.push("표: " + t.header.join(" | "), ...t.rows.map((r) => "    " + r.join(" | ")));
+  }
+  if (q.code) lines.push("코드:\n" + q.code);
+  const figs: string[] = q.figures_json ? JSON.parse(q.figures_json) : [];
+  if (figs.length || q.options_figure) lines.push("(문제에 그림이 있음: 학생은 그림을 보고 있다)");
+  opts.forEach((o, i) => lines.push(`${C[i]} ${o}${notes?.[i] ? `  — ${notes[i]}` : ""}`));
+  lines.push(`정답: ${C[q.answer - 1]}`);
+  if (myChoice) lines.push(`학생이 고른 답: ${C[myChoice - 1]}${myChoice === q.answer ? " (정답)" : " (오답)"}`);
+  if (q.explanation) lines.push("해설: " + q.explanation);
+  return lines.join("\n");
+}
+
+function buildPrompt(context: string, history: QA[], question: string) {
+  const past = history.map((h) => `Q(${h.name ?? "학생"}): ${h.question}\nA: ${h.answer}`).join("\n\n");
+  return [
+    "너는 컴퓨터활용능력 1급 필기(컴퓨터 일반·스프레드시트 Excel·데이터베이스 Access) 시험을 가르치는 명강사다. 학생이 풀던 문제에 대해 꼬리 질문을 했다.",
+    "규칙:",
+    "- 한국어로 답한다. 기준은 Windows 10, MS Office 2021이다.",
+    "- 결론부터 1~2문장, 이어서 이유를 짧게. 함수·수식·SQL·VBA는 계산 과정이나 짧은 예시를 쓴다(마크다운: **굵게**, `코드`, ``` 블록, - 목록, | 표).",
+    "- 시험에서 노리는 함정이 있으면 마지막에 '시험 포인트:'로 한 줄 덧붙인다.",
+    "- 700자 안팎으로. 확실하지 않으면 확실하지 않다고 말한다.",
+    "- 파일을 만들거나 명령을 실행하지 말고, 답변 본문만 출력한다.",
+    "",
+    "[학생이 보고 있던 문제]",
+    context,
+    ...(past ? ["", "[앞서 나눈 질문과 답변]", past] : []),
+    "",
+    "[이번 질문]",
+    question,
+  ].join("\n");
+}
+
+app.post("/api/ask", async (c) => {
+  const u = c.get("user");
+  const b = await c.req.json<{ qid?: string; title?: string; question?: string; choice?: number | null }>().catch(() => ({}) as Record<string, never>);
+  const qid = (b.qid || "").slice(0, 60), title = (b.title || "").slice(0, 200), question = (b.question || "").trim().slice(0, 2000);
+  if (!qid || !question) throw new HTTPError(400, "질문을 입력해 주세요");
+  if (!c.env.CODEX_PROXY_URL || !c.env.CODEX_PROXY_SECRET) throw new HTTPError(503, "꼬리 질문 기능이 아직 설정되지 않았어요");
+  const q = await c.env.DB.prepare("SELECT * FROM questions WHERE id=?").bind(qid).first<QRow>();
+  if (!q) throw new HTTPError(404, "문제를 찾을 수 없어요");
+  const { results: history } = await c.env.DB.prepare(
+    `SELECT * FROM (SELECT qa.*, us.name FROM qa JOIN users us ON us.id=qa.user_id WHERE qa.room_code=? AND qa.qid=? ORDER BY qa.created_at DESC LIMIT 6) ORDER BY created_at`,
+  ).bind(u.room_code, qid).all<QA>();
+
+  const started = now();
+  let answer = "";
+  try {
+    const res = await fetch(c.env.CODEX_PROXY_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${c.env.CODEX_PROXY_SECRET}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: buildPrompt(questionContext(q, b.choice ?? null), history, question), effort: "low" }),
+    });
+    if (res.status === 429) throw new HTTPError(429, "질문이 몰려 있어요. 잠시 뒤 다시 물어봐 주세요.");
+    if (!res.ok) throw new HTTPError(502, "답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    answer = ((await res.json()) as { answer?: string }).answer?.trim() || "";
+  } catch (e) {
+    if (e instanceof HTTPError) throw e;
+    throw new HTTPError(502, "답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  }
+  if (!answer) throw new HTTPError(502, "답이 비어 있어요. 다시 물어봐 주세요.");
+  const ms = now() - started, at = now();
+  const r = await c.env.DB.prepare("INSERT INTO qa (room_code, user_id, qid, title, question, answer, ms, created_at) VALUES (?,?,?,?,?,?,?,?)")
+    .bind(u.room_code, u.id, qid, title, question, answer, ms, at).run();
+  return c.json({ item: { id: r.meta.last_row_id, room_code: u.room_code, user_id: u.id, name: u.name, qid, title, question, answer, ms, created_at: at } satisfies QA });
+});
+
+// ?qid= 가 있으면 그 문제의 기록, 없으면 방의 최근 기록 전체
+app.get("/api/qa", async (c) => {
+  const u = c.get("user");
+  const qid = c.req.query("qid");
+  const stmt = qid
+    ? c.env.DB.prepare("SELECT qa.*, us.name FROM qa JOIN users us ON us.id=qa.user_id WHERE qa.room_code=? AND qa.qid=? ORDER BY qa.created_at").bind(u.room_code, qid)
+    : c.env.DB.prepare("SELECT qa.*, us.name FROM qa JOIN users us ON us.id=qa.user_id WHERE qa.room_code=? ORDER BY qa.created_at DESC LIMIT 300").bind(u.room_code);
+  const { results } = await stmt.all<QA>();
+  return c.json({ items: results });
+});
+
+app.delete("/api/qa/:id", async (c) => {
+  const u = c.get("user");
+  await c.env.DB.prepare("DELETE FROM qa WHERE id=? AND room_code=?").bind(Number(c.req.param("id")), u.room_code).run();
+  return c.json({ ok: true });
 });
 
 export default app;

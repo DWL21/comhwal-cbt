@@ -1,4 +1,4 @@
-import { Zap, BookOpen, Bookmark, Copy, Dices, LogOut, Moon, Shuffle, Sun, Swords, Target, Users, XCircle } from "lucide-react";
+import { MessageCircleQuestion, Zap, BookOpen, Bookmark, Copy, Dices, LogOut, Moon, Shuffle, Sun, Swords, Target, Users, XCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, getSession, setSession, SUBJECTS, timeAgo } from "../api";
@@ -191,6 +191,7 @@ export default function Home() {
             ))}
           </div>
           {s.roomCode !== MAIN_ROOM && <button className="room-code" onClick={copyCode} title="초대 링크 복사"><Copy size={12} style={{ verticalAlign: -1, marginRight: 4 }} />{s.roomCode}</button>}
+          <Link className="btn ghost sm icon-btn" to="/qa" aria-label="꼬리 질문 기록" title="꼬리 질문 기록"><MessageCircleQuestion size={16} /></Link>
           <button className="btn ghost sm icon-btn" onClick={theme.toggle} aria-label="테마 전환">{theme.dark ? <Sun size={16} /> : <Moon size={16} />}</button>
           <button className="btn ghost sm icon-btn" onClick={leave} aria-label="나가기"><LogOut size={16} /></button>
         </div>
