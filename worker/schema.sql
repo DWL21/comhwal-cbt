@@ -125,3 +125,9 @@ CREATE TABLE IF NOT EXISTS learn_progress (
   state TEXT NOT NULL,
   updated_at INTEGER NOT NULL
 );
+
+-- 꼬리 질문 취소 표시 (하루 지나면 지움)
+CREATE TABLE IF NOT EXISTS ask_cancel (
+  key TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL
+);

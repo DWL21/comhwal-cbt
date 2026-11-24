@@ -711,3 +711,23 @@ a.ln-step:hover { border-color: var(--accent); }
   .ln-wide { flex: 1; }
   .ln-step { flex-wrap: wrap; }
 }
+
+/* 꼬리 질문 큐·취소, 사용량 (oracle과 같은 방식) */
+.fu-q.pending { opacity: .6; }
+.fu-wait { flex-wrap: wrap; }
+.fu-wait.err { color: var(--wrong); }
+.fu-acts { display: inline-flex; gap: 4px; margin-left: 6px; }
+.fu-act { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+.fu-act:hover { background: var(--sunken); }
+.use-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
+.use-card h3 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14.5px; flex-wrap: wrap; }
+.use-sm { font-size: 13px; margin: 0; }
+.use-row { display: grid; grid-template-columns: 44px 1fr 40px; align-items: center; gap: 4px 10px; }
+.use-label { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.use-bar { height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+.use-bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.use-bar.warm i { background: var(--warn); }
+.use-bar.hot i { background: var(--wrong); }
+.use-pct { font-size: 13.5px; text-align: right; }
+.use-reset { grid-column: 2 / -1; margin-top: -2px; font-size: 12.5px; }
+.use-warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--wrong-soft); color: var(--wrong); font-size: 13.5px; }

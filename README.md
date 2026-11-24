@@ -21,6 +21,8 @@ python3 -I scripts/build_learn.py                                        # → w
 - 0 오리엔테이션 + 과목별 6단원(18단원). 단원마다 **강의**(슬라이드·비유·시험 함정·O/X 체크·꼬리 질문) → **실전 스테이지**(그 단원 기출 원본 5문제씩, 최대 6개, 60% 이상이면 다음 스테이지, 별 1~3개) → **오답 노트**(두 번 연속 맞히면 졸업).
 - 원고: `web/src/learn/lessons.ts` (단원 ↔ 문제 은행 topic 매핑 포함). 스테이지 구성: `web/src/learn/flow.ts` + `pool.json`.
 - 진도: 브라우저(사람마다 localStorage)에 바로 저장하고 `/api/learn` → D1 `learn_progress`(사람마다 JSON 한 행)와 자동 동기화. 합치기는 `web/src/learn/merge.ts`(Worker와 공용, 기록마다 최신 변경이 이김). 같은 방 짝의 진도도 함께 받아 홈·단원 화면에 보여 준다.
+- 꼬리 질문은 oracle과 같은 큐: 앱 전체에서 하나씩 차례로 묻고, 기다리는 동안 다음 질문을 쌓을 수 있다. 대기 중 취소는 큐에서 빼고, 생각하는 중 취소는 요청을 끊는다(`enable_request_signal` → 프록시가 codex 중단) + `/api/ask/cancel` 취소 표시(D1 `ask_cancel`)로 답이 와도 기록하지 않는다.
+- `/api/usage`: pahidc 프록시 `/usage`의 Codex 5시간·주간 한도(OCP 앱과 공유) + 방의 꼬리 질문 수. `/qa` 화면 위 사용량 카드.
 - 강의 슬라이드의 꼬리 질문은 `qid = lesson:단원:장` 으로 기록되고, 화면이 보낸 슬라이드 원고를 맥락으로 쓴다.
 
 ## 배포

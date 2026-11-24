@@ -90,7 +90,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - name: Ensure tables (schema.sql, idempotent)
-        run: $WRANGLER d1 execute comhwal-cbt --remote --command "CREATE TABLE IF NOT EXISTS learn_progress (user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at INTEGER NOT NULL)" -y
+        run: $WRANGLER d1 execute comhwal-cbt --remote --command "CREATE TABLE IF NOT EXISTS learn_progress (user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS ask_cancel (key TEXT PRIMARY KEY, created_at INTEGER NOT NULL)" -y
       - name: Deploy Worker comhwal-cbt-api
         run: $WRANGLER deploy
 

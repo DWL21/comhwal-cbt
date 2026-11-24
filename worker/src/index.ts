@@ -207,7 +207,7 @@ const auth = async (c: C, next: () => Promise<void>) => {
   c.executionCtx.waitUntil(c.env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(now(), u.id).run());
   await next();
 };
-for (const p of ["/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports", "/api/ask", "/api/qa", "/api/qa/*", "/api/learn"]) {
+for (const p of ["/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports", "/api/ask", "/api/ask/*", "/api/qa", "/api/qa/*", "/api/learn", "/api/usage"]) {
   app.use(p, auth);
 }
 
@@ -567,7 +567,7 @@ function buildPrompt(context: string, history: QA[], question: string) {
 
 app.post("/api/ask", async (c) => {
   const u = c.get("user");
-  const b = await c.req.json<{ qid?: string; title?: string; question?: string; choice?: number | null; context?: string }>().catch(() => ({}) as Record<string, never>);
+  const b = await c.req.json<{ qid?: string; title?: string; question?: string; choice?: number | null; context?: string; key?: string }>().catch(() => ({}) as Record<string, never>);
   const qid = (b.qid || "").slice(0, 60), title = (b.title || "").slice(0, 200), question = (b.question || "").trim().slice(0, 2000);
   if (!qid || !question) throw new HTTPError(400, "질문을 입력해 주세요");
   if (!c.env.CODEX_PROXY_URL || !c.env.CODEX_PROXY_SECRET) throw new HTTPError(503, "꼬리 질문 기능이 아직 설정되지 않았어요");
@@ -586,10 +586,12 @@ app.post("/api/ask", async (c) => {
   ).bind(u.room_code, qid).all<QA>();
 
   const started = now();
+  const signal = c.req.raw.signal; // 브라우저가 취소하면 프록시 요청도 끊는다(프록시가 codex 를 멈춤)
   let answer = "";
   try {
     const res = await fetch(c.env.CODEX_PROXY_URL, {
       method: "POST",
+      signal,
       headers: { Authorization: `Bearer ${c.env.CODEX_PROXY_SECRET}`, "Content-Type": "application/json" },
       body: JSON.stringify({ prompt: buildPrompt(context, history, question), effort: "low" }),
     });
@@ -598,13 +600,55 @@ app.post("/api/ask", async (c) => {
     answer = ((await res.json()) as { answer?: string }).answer?.trim() || "";
   } catch (e) {
     if (e instanceof HTTPError) throw e;
+    if (signal.aborted) throw new HTTPError(409, "취소했어요");
     throw new HTTPError(502, "답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.");
   }
+  // 취소된 질문은 기록하지 않는다: 연결이 끊겼거나(request.signal), 브라우저가 취소 표시(/api/ask/cancel)를 남긴 경우
+  const key = String(b.key || "").slice(0, 40);
+  const cancelled = signal.aborted || (key && (await c.env.DB.prepare("SELECT 1 FROM ask_cancel WHERE key=?").bind(key).first()));
+  if (cancelled) throw new HTTPError(409, "취소했어요");
   if (!answer) throw new HTTPError(502, "답이 비어 있어요. 다시 물어봐 주세요.");
   const ms = now() - started, at = now();
   const r = await c.env.DB.prepare("INSERT INTO qa (room_code, user_id, qid, title, question, answer, ms, created_at) VALUES (?,?,?,?,?,?,?,?)")
     .bind(u.room_code, u.id, qid, title, question, answer, ms, at).run();
   return c.json({ item: { id: r.meta.last_row_id, room_code: u.room_code, user_id: u.id, name: u.name, qid, title, question, answer, ms, created_at: at } satisfies QA });
+});
+
+// 생각하는 중인 질문 취소 표시. 연결 끊김이 Worker까지 전달되지 않는 경우에도 답을 기록하지 않게 한다.
+app.post("/api/ask/cancel", async (c) => {
+  const b = await c.req.json<{ key?: string }>().catch(() => ({}) as { key?: string });
+  const key = String(b.key || "").slice(0, 40);
+  if (!key) throw new HTTPError(400, "key required");
+  await c.env.DB.batch([
+    c.env.DB.prepare("INSERT OR IGNORE INTO ask_cancel (key, created_at) VALUES (?, ?)").bind(key, now()),
+    c.env.DB.prepare("DELETE FROM ask_cancel WHERE created_at < ?").bind(now() - 86400_000),
+  ]);
+  return c.json({ ok: true });
+});
+
+// 사용량: pahidc Codex(ChatGPT 계정)의 5시간·주간 한도(oracle과 같은 프록시 /usage) + 이 방의 꼬리 질문 수. 프록시가 안 되면 codex 는 null.
+app.get("/api/usage", async (c) => {
+  const u = c.get("user");
+  const kstMidnight = (() => { const d = new Date(now() + 9 * 3600_000); d.setUTCHours(0, 0, 0, 0); return d.getTime() - 9 * 3600_000; })();
+  const statsP = c.env.DB.prepare(
+    `SELECT COUNT(*) AS total,
+            COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS today,
+            COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS week,
+            CAST(COALESCE(AVG(ms), 0) AS INTEGER) AS avgMs
+       FROM qa WHERE room_code = ?`,
+  ).bind(kstMidnight, now() - 7 * 86400_000, u.room_code).first<{ total: number; today: number; week: number; avgMs: number }>();
+  const codexP = (async () => {
+    if (!c.env.CODEX_PROXY_URL || !c.env.CODEX_PROXY_SECRET) return null;
+    try {
+      const r = await fetch(c.env.CODEX_PROXY_URL.replace(/\/ask$/, "/usage"), {
+        headers: { Authorization: `Bearer ${c.env.CODEX_PROXY_SECRET}` },
+        signal: AbortSignal.timeout(12_000),
+      });
+      return r.ok ? await r.json() : null;
+    } catch { return null; }
+  })();
+  const [qa, codex] = await Promise.all([statsP, codexP]);
+  return c.json({ codex, qa });
 });
 
 // ?qid= 가 있으면 그 문제의 기록, 없으면 방의 최근 기록 전체

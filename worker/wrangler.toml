@@ -1,6 +1,8 @@
 name = "comhwal-cbt-api"
 main = "src/index.ts"
 compatibility_date = "2025-06-01"
+# 브라우저가 꼬리 질문을 취소하면 request.signal 이 끊겨 프록시 요청도 끊는다 (oracle과 같음)
+compatibility_flags = ["enable_request_signal"]
 # 프론트(정적)는 Pages 커스텀 도메인 cbt.simplyimg.com, API·이미지 경로만 Worker 라우트
 routes = [
   { pattern = "cbt.simplyimg.com/api/*", zone_name = "simplyimg.com" },

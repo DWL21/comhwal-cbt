@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api, getSession } from "../api";
 import type { QA } from "../components/FollowUp";
 import { Md } from "../md";
+import UsageCard from "../components/UsageCard";
 
 export default function QaLog() {
   const me = getSession();
@@ -37,6 +38,7 @@ export default function QaLog() {
             <p>해설 아래에서 물어본 질문과 답이 모두 남아요. 짝이 물어본 것도 같이 보여요.</p>
           </div>
         </div>
+        <UsageCard />
         <input className="input qa-search" type="search" placeholder="질문·답 검색" value={filter} onChange={(e) => setFilter(e.target.value)} />
         {items === null && <div className="skeleton" style={{ height: 120 }} />}
         {items?.length === 0 && <div className="empty panel"><strong>아직 질문이 없어요</strong>공부하기 모드에서 해설 아래 '꼬리 질문하기'를 눌러 보세요.</div>}
