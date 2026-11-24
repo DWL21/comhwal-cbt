@@ -14,7 +14,14 @@ python3 -m venv .venv && .venv/bin/pip install pymupdf
 .venv/bin/python -I scripts/codex_jobs.py enrich                         # Codex: 해설·주제 분류·문제집 정답
 MODEL=gpt-6.2-sol .venv/bin/python -I scripts/codex_jobs.py generate     # Codex: 예상 문제 생성 (완료 배치는 건너뜀)
 .venv/bin/python -I scripts/build_bank.py                                # → data/bank/seed.sql
+python3 -I scripts/build_learn.py                                        # → web/src/learn/pool.json (학습 모드 스테이지 문제)
 ```
+
+## 학습 모드 (`/learn`, oracle OCP 앱과 같은 흐름)
+- 0 오리엔테이션 + 과목별 6단원(18단원). 단원마다 **강의**(슬라이드·비유·시험 함정·O/X 체크·꼬리 질문) → **실전 스테이지**(그 단원 기출 원본 5문제씩, 최대 6개, 60% 이상이면 다음 스테이지, 별 1~3개) → **오답 노트**(두 번 연속 맞히면 졸업).
+- 원고: `web/src/learn/lessons.ts` (단원 ↔ 문제 은행 topic 매핑 포함). 스테이지 구성: `web/src/learn/flow.ts` + `pool.json`.
+- 진도: 브라우저(사람마다 localStorage)에 바로 저장하고 `/api/learn` → D1 `learn_progress`(사람마다 JSON 한 행)와 자동 동기화. 합치기는 `web/src/learn/merge.ts`(Worker와 공용, 기록마다 최신 변경이 이김). 같은 방 짝의 진도도 함께 받아 홈·단원 화면에 보여 준다.
+- 강의 슬라이드의 꼬리 질문은 `qid = lesson:단원:장` 으로 기록되고, 화면이 보낸 슬라이드 원고를 맥락으로 쓴다.
 
 ## 배포
 

@@ -118,3 +118,10 @@ CREATE TABLE IF NOT EXISTS qa (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_qa_room_q ON qa(room_code, qid, created_at);
+
+-- 학습 모드 진도 (사람마다 JSON 한 덩어리, web/src/learn/merge.ts 로 합침)
+CREATE TABLE IF NOT EXISTS learn_progress (
+  user_id TEXT PRIMARY KEY,
+  state TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);

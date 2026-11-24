@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
+import { blank, merge, normalize } from "../../web/src/learn/merge";
 
 type Env = {
   DB: D1Database;
@@ -206,7 +207,7 @@ const auth = async (c: C, next: () => Promise<void>) => {
   c.executionCtx.waitUntil(c.env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(now(), u.id).run());
   await next();
 };
-for (const p of ["/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports", "/api/ask", "/api/qa", "/api/qa/*"]) {
+for (const p of ["/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports", "/api/ask", "/api/qa", "/api/qa/*", "/api/learn"]) {
   app.use(p, auth);
 }
 
@@ -547,7 +548,7 @@ function questionContext(q: QRow, myChoice: number | null) {
 function buildPrompt(context: string, history: QA[], question: string) {
   const past = history.map((h) => `Q(${h.name ?? "학생"}): ${h.question}\nA: ${h.answer}`).join("\n\n");
   return [
-    "너는 컴퓨터활용능력 1급 필기(컴퓨터 일반·스프레드시트 Excel·데이터베이스 Access) 시험을 가르치는 명강사다. 학생이 풀던 문제에 대해 꼬리 질문을 했다.",
+    "너는 컴퓨터활용능력 1급 필기(컴퓨터 일반·스프레드시트 Excel·데이터베이스 Access) 시험을 가르치는 명강사다. 학생이 풀던 문제나 듣던 강의에 대해 꼬리 질문을 했다.",
     "규칙:",
     "- 한국어로 답한다. 기준은 Windows 10, MS Office 2021이다.",
     "- 결론부터 1~2문장, 이어서 이유를 짧게. 함수·수식·SQL·VBA는 계산 과정이나 짧은 예시를 쓴다(마크다운: **굵게**, `코드`, ``` 블록, - 목록, | 표).",
@@ -555,7 +556,7 @@ function buildPrompt(context: string, history: QA[], question: string) {
     "- 700자 안팎으로. 확실하지 않으면 확실하지 않다고 말한다.",
     "- 파일을 만들거나 명령을 실행하지 말고, 답변 본문만 출력한다.",
     "",
-    "[학생이 보고 있던 문제]",
+    "[학생이 보고 있던 내용]",
     context,
     ...(past ? ["", "[앞서 나눈 질문과 답변]", past] : []),
     "",
@@ -566,12 +567,20 @@ function buildPrompt(context: string, history: QA[], question: string) {
 
 app.post("/api/ask", async (c) => {
   const u = c.get("user");
-  const b = await c.req.json<{ qid?: string; title?: string; question?: string; choice?: number | null }>().catch(() => ({}) as Record<string, never>);
+  const b = await c.req.json<{ qid?: string; title?: string; question?: string; choice?: number | null; context?: string }>().catch(() => ({}) as Record<string, never>);
   const qid = (b.qid || "").slice(0, 60), title = (b.title || "").slice(0, 200), question = (b.question || "").trim().slice(0, 2000);
   if (!qid || !question) throw new HTTPError(400, "질문을 입력해 주세요");
   if (!c.env.CODEX_PROXY_URL || !c.env.CODEX_PROXY_SECRET) throw new HTTPError(503, "꼬리 질문 기능이 아직 설정되지 않았어요");
-  const q = await c.env.DB.prepare("SELECT * FROM questions WHERE id=?").bind(qid).first<QRow>();
-  if (!q) throw new HTTPError(404, "문제를 찾을 수 없어요");
+  // 강의 슬라이드("lesson:단원:장")는 화면이 보낸 원고를, 문제는 D1의 문제를 맥락으로 쓴다
+  let context: string;
+  if (qid.startsWith("lesson:")) {
+    context = String((b as { context?: string }).context || "").slice(0, 8000);
+    if (!context) throw new HTTPError(400, "강의 내용이 비어 있어요");
+  } else {
+    const q = await c.env.DB.prepare("SELECT * FROM questions WHERE id=?").bind(qid).first<QRow>();
+    if (!q) throw new HTTPError(404, "문제를 찾을 수 없어요");
+    context = questionContext(q, b.choice ?? null);
+  }
   const { results: history } = await c.env.DB.prepare(
     `SELECT * FROM (SELECT qa.*, us.name FROM qa JOIN users us ON us.id=qa.user_id WHERE qa.room_code=? AND qa.qid=? ORDER BY qa.created_at DESC LIMIT 6) ORDER BY created_at`,
   ).bind(u.room_code, qid).all<QA>();
@@ -582,7 +591,7 @@ app.post("/api/ask", async (c) => {
     const res = await fetch(c.env.CODEX_PROXY_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${c.env.CODEX_PROXY_SECRET}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: buildPrompt(questionContext(q, b.choice ?? null), history, question), effort: "low" }),
+      body: JSON.stringify({ prompt: buildPrompt(context, history, question), effort: "low" }),
     });
     if (res.status === 429) throw new HTTPError(429, "질문이 몰려 있어요. 잠시 뒤 다시 물어봐 주세요.");
     if (!res.ok) throw new HTTPError(502, "답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.");
@@ -613,6 +622,44 @@ app.delete("/api/qa/:id", async (c) => {
   const u = c.get("user");
   await c.env.DB.prepare("DELETE FROM qa WHERE id=? AND room_code=?").bind(Number(c.req.param("id")), u.room_code).run();
   return c.json({ ok: true });
+});
+
+/* ---------- 학습 모드 진도 (사람마다, 기기 사이 자동 동기화) ---------- */
+type LearnRow = { user_id: string; state: string; updated_at: number };
+
+// 내 진도 + 같은 방 짝의 진도(읽기 전용). ?rev= 가 내 버전과 같고 짝도 그 뒤로 안 바뀌었으면 304
+app.get("/api/learn", async (c) => {
+  const u = c.get("user");
+  const { results } = await c.env.DB.prepare(
+    "SELECT lp.user_id, lp.state, lp.updated_at FROM learn_progress lp JOIN users us ON us.id = lp.user_id WHERE us.room_code = ?",
+  ).bind(u.room_code).all<LearnRow>();
+  const mine = results.find((r) => r.user_id === u.id);
+  const rev = mine?.updated_at ?? 0;
+  const latest = Math.max(0, ...results.map((r) => r.updated_at));
+  if (rev && c.req.query("rev") === String(rev) && c.req.query("seen") === String(latest)) return c.body(null, 304);
+  return c.json({
+    state: mine ? normalize(JSON.parse(mine.state)) : blank(),
+    rev,
+    seen: latest,
+    partners: results.filter((r) => r.user_id !== u.id).map((r) => ({ userId: r.user_id, state: normalize(JSON.parse(r.state)) })),
+  });
+});
+
+// 받은 진도를 저장된 진도와 합친다(기록마다 최신 변경이 이김). 바뀐 게 없으면 쓰지 않는다.
+app.put("/api/learn", async (c) => {
+  const u = c.get("user");
+  const body = await c.req.json<{ state?: unknown }>().catch(() => ({ state: undefined }));
+  if (!body.state) throw new HTTPError(400, "state required");
+  if (JSON.stringify(body.state).length > 1_500_000) throw new HTTPError(413, "too large");
+  const row = await c.env.DB.prepare("SELECT state, updated_at FROM learn_progress WHERE user_id = ?").bind(u.id).first<LearnRow>();
+  const merged = merge(row ? JSON.parse(row.state) : blank(), body.state);
+  const json = JSON.stringify(merged);
+  if (row && json === row.state) return c.json({ state: merged, rev: row.updated_at });
+  const rev = Math.max(now(), (row?.updated_at ?? 0) + 1);
+  await c.env.DB.prepare(
+    "INSERT INTO learn_progress (user_id, state, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(user_id) DO UPDATE SET state = ?2, updated_at = ?3",
+  ).bind(u.id, json, rev).run();
+  return c.json({ state: merged, rev });
 });
 
 export default app;

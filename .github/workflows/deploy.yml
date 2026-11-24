@@ -37,6 +37,7 @@ jobs:
           filters: |
             worker:
               - 'worker/**'
+              - 'web/src/learn/merge.ts'
             web:
               - 'web/**'
             seed:
@@ -88,6 +89,8 @@ jobs:
           cache-dependency-path: worker/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
+      - name: Ensure tables (schema.sql, idempotent)
+        run: $WRANGLER d1 execute comhwal-cbt --remote --command "CREATE TABLE IF NOT EXISTS learn_progress (user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at INTEGER NOT NULL)" -y
       - name: Deploy Worker comhwal-cbt-api
         run: $WRANGLER deploy
 
