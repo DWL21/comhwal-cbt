@@ -14,6 +14,7 @@ python3 -m venv .venv && .venv/bin/pip install pymupdf
 .venv/bin/python -I scripts/codex_jobs.py enrich                         # Codex: 해설·주제 분류·문제집 정답
 MODEL=gpt-6.2-sol .venv/bin/python -I scripts/codex_jobs.py generate     # Codex: 예상 문제 생성 (완료 배치는 건너뜀)
 .venv/bin/python -I scripts/build_bank.py                                # → data/bank/seed.sql
+sh scripts/sync_images.sh                                                # 운영 R2에 없는 그림만 업로드
 python3 -I scripts/build_learn.py                                        # → web/src/learn/pool.json (학습 모드 스테이지 문제)
 ```
 
