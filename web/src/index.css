@@ -720,6 +720,8 @@ a.ln-step:hover { border-color: var(--accent); }
 .fu-act { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 600; cursor: pointer; }
 .fu-act:hover { background: var(--sunken); }
 .use-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
+.use-model { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+.use-model select { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
 .use-card h3 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14.5px; flex-wrap: wrap; }
 .use-sm { font-size: 13px; margin: 0; }
 .use-row { display: grid; grid-template-columns: 44px 1fr 40px; align-items: center; gap: 4px 10px; }

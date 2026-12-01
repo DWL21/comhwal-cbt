@@ -2,9 +2,11 @@ import { Gauge, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 
+import { CODEX_MODELS, getCodexModel, setCodexModel } from "../codexModel";
+
 type Win = { usedPercent: number; windowSeconds: number; resetAt: number | null } | null;
 type Usage = {
-  codex: { plan: string | null; model: string; limitReached: boolean; primary: Win; secondary: Win } | null;
+  codex: { plan: string | null; limitReached: boolean; primary: Win; secondary: Win } | null;
   qa: { total: number; today: number; week: number; avgMs: number } | null;
 };
 
@@ -30,12 +32,19 @@ function Bar({ label, w }: { label: string; w: Win }) {
 
 /** 꼬리 질문에 쓰는 pahidc Codex(ChatGPT 계정) 한도와 이 방의 질문 수 (oracle과 같은 프록시). 기록 화면을 열 때 한 번 불러온다. */
 export default function UsageCard() {
+  const [model, setModel] = useState(getCodexModel);
   const [u, setU] = useState<Usage | null | "err">(null);
   useEffect(() => { api<Usage>("/api/usage").then(setU).catch(() => setU("err")); }, []);
 
   return (
     <section className="use-card">
-      <h3><Gauge size={16} /> 사용량{u && u !== "err" && u.codex && <span className="muted use-sm"> · Codex {u.codex.plan} · {u.codex.model}</span>}</h3>
+      <h3><Gauge size={16} /> 사용량{u && u !== "err" && u.codex && <span className="muted use-sm"> · Codex {u.codex.plan}</span>}</h3>
+      <label className="use-model">
+        Codex 모델
+        <select value={model} onChange={(e) => setModel(setCodexModel(e.currentTarget.value))}>
+          {CODEX_MODELS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
       {u === null && <p className="muted use-sm"><Loader2 size={14} className="spin" style={{ verticalAlign: -2 }} /> 불러오는 중…</p>}
       {u === "err" && <p className="muted use-sm">사용량을 불러오지 못했어요.</p>}
       {u && u !== "err" && (

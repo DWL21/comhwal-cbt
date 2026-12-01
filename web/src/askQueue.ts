@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { getCodexModel } from "./codexModel";
 import { api } from "./api";
 
 /*
@@ -70,7 +71,7 @@ async function run(job: Job) {
   try {
     const { item } = await api<{ item: QA }>("/api/ask", {
       method: "POST",
-      json: { qid: job.qid, title: job.title, question: job.question, choice: job.choice, context: job.context, key },
+      json: { qid: job.qid, title: job.title, question: job.question, choice: job.choice, context: job.context, key, codexModel: getCodexModel() },
       signal: c.signal,
     });
     done = [...done, item];

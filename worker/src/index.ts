@@ -567,7 +567,7 @@ function buildPrompt(context: string, history: QA[], question: string) {
 
 app.post("/api/ask", async (c) => {
   const u = c.get("user");
-  const b = await c.req.json<{ qid?: string; title?: string; question?: string; choice?: number | null; context?: string; key?: string }>().catch(() => ({}) as Record<string, never>);
+  const b = await c.req.json<{ qid?: string; title?: string; question?: string; choice?: number | null; context?: string; key?: string; codexModel?: unknown }>().catch(() => ({}) as Record<string, never>);
   const qid = (b.qid || "").slice(0, 60), title = (b.title || "").slice(0, 200), question = (b.question || "").trim().slice(0, 2000);
   if (!qid || !question) throw new HTTPError(400, "질문을 입력해 주세요");
   if (!c.env.CODEX_PROXY_URL || !c.env.CODEX_PROXY_SECRET) throw new HTTPError(503, "꼬리 질문 기능이 아직 설정되지 않았어요");
@@ -593,7 +593,7 @@ app.post("/api/ask", async (c) => {
       method: "POST",
       signal,
       headers: { Authorization: `Bearer ${c.env.CODEX_PROXY_SECRET}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: buildPrompt(context, history, question), effort: "low" }),
+      body: JSON.stringify({ prompt: buildPrompt(context, history, question), effort: "low", model: b.codexModel }),
     });
     if (res.status === 429) throw new HTTPError(429, "질문이 몰려 있어요. 잠시 뒤 다시 물어봐 주세요.");
     if (!res.ok) throw new HTTPError(502, "답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.");
