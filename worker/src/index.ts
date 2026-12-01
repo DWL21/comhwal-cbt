@@ -552,8 +552,8 @@ function buildPrompt(context: string, history: QA[], question: string) {
     "규칙:",
     "- 한국어로 답한다. 기준은 Windows 10, MS Office 2021이다.",
     "- 결론부터 1~2문장, 이어서 이유를 짧게. 함수·수식·SQL·VBA는 계산 과정이나 짧은 예시를 쓴다(마크다운: **굵게**, `코드`, ``` 블록, - 목록, | 표).",
-    "- 시험에서 노리는 함정이 있으면 마지막에 '시험 포인트:'로 한 줄 덧붙인다.",
-    "- 700자 안팎으로. 확실하지 않으면 확실하지 않다고 말한다.",
+    "- 시험 함정이 답에 직접 관련될 때만 한 줄로 덧붙인다.",
+    "- 일반 질문은 2~4문장(대략 150~300자). 자세한 설명을 요청하거나 코드가 필요하면 필요한 만큼만 늘린다. 확실하지 않으면 그 점을 밝힌다.",
     "- 파일을 만들거나 명령을 실행하지 말고, 답변 본문만 출력한다.",
     "",
     "[학생이 보고 있던 내용]",
@@ -582,7 +582,7 @@ app.post("/api/ask", async (c) => {
     context = questionContext(q, b.choice ?? null);
   }
   const { results: history } = await c.env.DB.prepare(
-    `SELECT * FROM (SELECT qa.*, us.name FROM qa JOIN users us ON us.id=qa.user_id WHERE qa.room_code=? AND qa.qid=? ORDER BY qa.created_at DESC LIMIT 6) ORDER BY created_at`,
+    `SELECT * FROM (SELECT qa.*, us.name FROM qa JOIN users us ON us.id=qa.user_id WHERE qa.room_code=? AND qa.qid=? ORDER BY qa.created_at DESC LIMIT 4) ORDER BY created_at`,
   ).bind(u.room_code, qid).all<QA>();
 
   const started = now();
