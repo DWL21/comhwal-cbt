@@ -1,3 +1,4 @@
+import ModelPicker from "./ModelPicker";
 import ElapsedTime from "./ElapsedTime";
 import { Clock, Loader2, MessageCircleQuestion, RotateCcw, Send, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -64,6 +65,7 @@ export default function FollowUp({ qid, title, choice = null, context }: { qid: 
   return (
     <section className="fu" lang="ko">
       <h4><MessageCircleQuestion size={16} /> 꼬리 질문 <Link to="/qa" className="fu-log">질문 기록 · 사용량 →</Link></h4>
+      <ModelPicker />
       {items === null && <p className="muted" style={{ margin: 0, fontSize: 13.5 }}><Loader2 size={14} className="spin" style={{ verticalAlign: -2 }} /> 기록을 불러오는 중…</p>}
       {items?.map((it) => (
         <div key={it.id} className="fu-pair">

@@ -6,6 +6,7 @@ export const CODEX_MODELS = [
 type CodexModel = typeof CODEX_MODELS[number]["id"];
 const KEY = "cbt.codexModel";
 let selection: CodexModel | undefined;
+const listeners = new Set<() => void>();
 
 export function getCodexModel(): CodexModel {
   if (selection) return selection;
@@ -26,5 +27,18 @@ export function setCodexModel(value: string): CodexModel {
   } catch {
     selection = model;
   }
+  listeners.forEach((notify) => notify());
   return model;
+}
+
+export function subscribeCodexModel(notify: () => void) {
+  listeners.add(notify);
+  const onStorage = (event: StorageEvent) => {
+    if (event.storageArea === localStorage && (event.key === KEY || event.key === null)) notify();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(notify);
+    window.removeEventListener("storage", onStorage);
+  };
 }
