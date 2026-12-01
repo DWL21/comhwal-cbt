@@ -1,3 +1,4 @@
+import ElapsedTime from "./ElapsedTime";
 import { Clock, Loader2, MessageCircleQuestion, RotateCcw, Send, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -77,7 +78,7 @@ export default function FollowUp({ qid, title, choice = null, context }: { qid: 
         <div key={`j${j.id}`} className="fu-pair">
           <p className={`fu-q${j.status === "waiting" ? " pending" : ""}`}>{j.question}</p>
           <div className={`fu-a fu-wait${j.status === "error" ? " err" : ""}`}>
-            {j.status === "running" && <><Loader2 size={16} className="spin" /> 강사가 생각하는 중… (10초 안팎)</>}
+            {j.status === "running" && <><Loader2 size={16} className="spin" /> <span>강사가 생각하는 중… <ElapsedTime startedAt={j.startedAt} /></span></>}
             {j.status === "waiting" && <><Clock size={16} /> 차례를 기다리는 중{ahead(j.id) > 0 ? ` (앞에 ${ahead(j.id)}개)` : ""}</>}
             {j.status === "error" && <>{j.error}</>}
             <span className="fu-acts">

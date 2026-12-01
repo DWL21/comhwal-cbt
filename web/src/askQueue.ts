@@ -19,6 +19,7 @@ export type Job = {
   key?: string; // 생각하는 중 취소를 Worker에 알릴 때 쓰는 질문 키
   status: "waiting" | "running" | "error";
   error?: string;
+  startedAt?: number;
 };
 
 let jobs: Job[] = [];
@@ -67,7 +68,7 @@ const patch = (id: number, p: Partial<Job>) => { jobs = jobs.map((j) => (j.id ==
 async function run(job: Job) {
   const c = (ctrl = new AbortController());
   const key = crypto.randomUUID();
-  patch(job.id, { status: "running", key });
+  patch(job.id, { status: "running", startedAt: performance.now(), key });
   try {
     const { item } = await api<{ item: QA }>("/api/ask", {
       method: "POST",
