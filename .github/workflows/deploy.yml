@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       seed:
-        description: "D1 문제 은행(seed.sql)도 다시 적재"
+        description: "D1 문제 은행도 다시 적재 (R2 comhwal-cbt/content/seed.sql — node scripts/content.mjs --seed 로 먼저 올림)"
         type: boolean
         default: false
 
@@ -40,8 +40,6 @@ jobs:
               - 'web/src/learn/merge.ts'
             web:
               - 'web/**'
-            seed:
-              - 'data/bank/seed.sql'
       - id: out
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -51,7 +49,7 @@ jobs:
           else
             echo "worker=${{ steps.filter.outputs.worker }}" >> "$GITHUB_OUTPUT"
             echo "web=${{ steps.filter.outputs.web }}" >> "$GITHUB_OUTPUT"
-            echo "seed=${{ steps.filter.outputs.seed }}" >> "$GITHUB_OUTPUT"
+            echo "seed=false" >> "$GITHUB_OUTPUT"
           fi
 
   seed:
@@ -66,8 +64,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - name: Load seed.sql into D1
-        run: $WRANGLER d1 execute comhwal-cbt --remote --file=../data/bank/seed.sql -y
+      # 문제 은행은 git 에 없다(저작물). R2 에서 받아 적재하고 바로 지운다
+      - name: Load seed.sql from R2 into D1
+        run: |
+          $WRANGLER r2 object get comhwal-cbt/content/seed.sql --remote --file=/tmp/seed.sql
+          $WRANGLER d1 execute comhwal-cbt --remote --file=/tmp/seed.sql -y
+          rm -f /tmp/seed.sql
 
   worker:
     needs: [changes, seed]

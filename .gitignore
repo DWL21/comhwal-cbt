@@ -9,3 +9,6 @@ data/*.out
 # 원본 시나공 PDF/ZIP은 저작권 자료라 저장소에 올리지 않음 (로컬 source/ 에만 보관)
 source/
 __pycache__/
+# 강의·문제(콘텐츠)는 git 이 아니라 Cloudflare R2 (node scripts/content.mjs). 기출·예상 문제 파이프라인 산출물도 마찬가지
+content/
+data/

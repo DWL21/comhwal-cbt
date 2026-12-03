@@ -10,13 +10,14 @@
   ├─ 정적 파일 ──────────────► Cloudflare Pages "comhwal-cbt"
   └─ /api/*, /img/* ─────────► Cloudflare Worker "comhwal-cbt-api" (Hono)
                                  ├─ D1 "comhwal-cbt"   문제 은행·방·응시·답안·코멘트·꼬리 질문·학습 진도
-                                 ├─ R2 "comhwal-cbt"   문제 그림 PNG, 회차 JSON 캐시
+                                 ├─ R2 "comhwal-cbt"   강의·문제 목록(content/content.json), seed.sql, 문제 그림 PNG, 회차 JSON 캐시
                                  ├─ Cache API          문제·세트 응답 (키에 BANK_VERSION)
                                  └─ Codex 프록시 ─────► 꼬리 질문 답 생성 (Bearer 비밀, Cloudflare Tunnel 뒤)
 ```
 
 - 같은 출처: Pages 커스텀 도메인에 Worker 라우트(`/api/*`, `/img/*`)를 겹쳐 CORS 없이 호출한다. `*.pages.dev` 미리보기에서만 `workers.dev` 주소로 교차 출처 호출.
 - D1 은 다른 학습 사이트와 같은 데이터베이스를 쓰되 테이블 이름으로 나뉜다.
+- **콘텐츠는 git 이 아니라 R2.** 강의 원고(`units`, `parts`)와 문제 목록(`learnPool`, `drillPool`)은 `content/` → `scripts/content.mjs` → R2 `content/content.json`. Worker `/api/content` 가 입장 토큰을 확인하고 ETag 와 함께 내려준다. 웹은 학습 모드·드릴 화면을 `React.lazy` 로 불러오기 직전에 `loadContent()` 로 받는다(오프라인이면 Cache Storage 의 마지막 사본). 그래서 `lessons.ts`·`flow.ts`·`drill/engine.ts` 가 모듈을 불러올 때 계산하는 값도 채워진 콘텐츠를 본다. 문제 본문은 D1 에 있고, D1 적재용 `seed.sql` 도 R2 에서 CI 가 받아 쓴다.
 - Worker 와 웹은 `web/src/learn/merge.ts` 를 공유한다(Worker 가 상대 경로로 import). 진도 형식은 한 곳에서만 정의된다.
 
 ## 2. 데이터 모델
@@ -68,7 +69,7 @@
 
 ## 4. N제 드릴 출제 알고리즘 (`web/src/drill/engine.ts`)
 
-문제 풀: `scripts/build_learn.py` 가 해설 있는 모든 문제(기출·필수 유형·예상 문제, 약 2,770개)를 주제별로 묶어 `drill/pool.json` 에 쓴다. 주제마다 기출 원본 수(`past`)를 함께 둔다. 문제가 5개 미만인 주제는 분류 오류로 보고 뺀다. 본문은 화면이 `/api/questions?ids=` 로 한 문제씩 받아 채점하고, 엔진은 id·주제만 다룬다.
+문제 풀: `scripts/build_learn.py` 가 해설 있는 모든 문제(기출·필수 유형·예상 문제, 약 2,770개)를 주제별로 묶어 `content/drill-pool.json` 에 쓰고, R2 콘텐츠의 `drillPool` 로 올라간다. 주제마다 기출 원본 수(`past`)를 함께 둔다. 문제가 5개 미만인 주제는 분류 오류로 보고 뺀다. 본문은 화면이 `/api/questions?ids=` 로 한 문제씩 받아 채점하고, 엔진은 id·주제만 다룬다.
 
 ### 숙련도
 - 주제마다 `m ∈ [0,1]`, 처음 0.5. 답할 때마다 `m ← 0.65·m + 0.35·(정답 ? 1 : 0)` (지수 이동 평균 — 최근 답일수록 무겁다).
@@ -113,7 +114,7 @@
 
 - **입장**: 방은 두 사람 전용(`MAIN_ROOM`). 이름을 고르고 4자리 번호를 넣으면 Worker 가 `MEMBER_PINS`(secret)와 비교해 토큰을 준다. 같은 이름으로 5번 틀리면 1분 잠금(isolate 메모리 기준이라 강한 방어는 아니다 — 번호는 짧은 편의용 장벽이다). 주 방에는 이름만으로 들어오는 `/api/rooms/:code/join` 이 막혀 있고, 새 방을 만드는 API 는 없다.
 - **인증**: 그 밖의 모든 개인 데이터 API 는 Bearer 토큰 → `users` 조회. 방 데이터는 `room_code` 로, 진도는 `user_id` 로 범위를 제한한다. 401 이면 브라우저가 세션을 지운다.
-- **공개 API**: 문제 은행(`/api/sets`, `/api/questions`, `/img/*`)과 `/api/health` 는 인증 없이 열려 있다(캐시 효율). 따라서 문제 본문은 사이트 주소를 아는 누구나 받을 수 있다.
+- **콘텐츠 접근**: 강의·문제 목록(`/api/content`)과 문제 은행(`/api/sets`, `/api/questions`)은 입장 토큰이 있어야 받는다. 인증 없이 열린 것은 `/api/health` 와 문제 그림 `/img/*`(`<img>` 태그로 불러야 해서) 뿐이다. 저장소에는 콘텐츠가 없다.
 - **비밀값**: `MEMBER_PINS`, `CODEX_PROXY_SECRET` 은 Worker secret, Cloudflare 토큰은 GitHub Actions secret. 로컬은 gitignore 된 `worker/.dev.vars`. 저장소·기록에는 값이 없다.
 - **Codex 비용 보호**: `/api/ask` 는 인증 필요, 질문 2,000자·맥락 8,000자 상한. 프록시가 429 를 주면 "질문이 몰려 있어요"로 돌려준다.
 - **CORS**: `ALLOWED_ORIGINS`(운영 도메인·Pages 주소), `*.comhwal-cbt-52a.pages.dev` 미리보기, `http://localhost*` 만 반사하고 그 밖은 첫 허용 출처를 돌려준다(브라우저가 거부). 인증은 쿠키가 아니라 Bearer 헤더라 CSRF 표면이 없다.

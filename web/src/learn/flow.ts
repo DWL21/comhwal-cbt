@@ -1,8 +1,8 @@
-import raw from "./pool.json";
+import { content } from "../content";
 import { UNITS, type Unit } from "./lessons";
 import type { State } from "./merge";
 
-const POOL = raw as Record<string, string[]>;
+const POOL = content().learnPool;
 export const STAGE_SIZE = 5;
 export const MAX_STAGES = 6;
 

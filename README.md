@@ -26,17 +26,21 @@
 ```
 web/        Vite + React 19 + TypeScript → Cloudflare Pages "comhwal-cbt"
   src/pages/          화면 (learn/ 아래가 학습 모드·드릴)
-  src/learn/          강의 원고(lessons.ts), 스테이지 구성(flow.ts), 진도 저장·동기화(store.ts), 병합(merge.ts — Worker 와 공용)
-  src/drill/          N제 드릴 출제 엔진(engine.ts), SM-2 스케줄러(srs.ts), 주제별 문제 목록(pool.json)
+  src/content.ts      강의·문제 목록 로더 (R2 → Worker /api/content, 입장 토큰 필요)
+  src/learn/          강의 타입(lessons.ts), 스테이지 구성(flow.ts), 진도 저장·동기화(store.ts), 병합(merge.ts — Worker 와 공용)
+  src/drill/          N제 드릴 출제 엔진(engine.ts), SM-2 스케줄러(srs.ts)
   src/askQueue.ts     꼬리 질문 큐
 worker/     Hono → Cloudflare Worker "comhwal-cbt-api" (라우트 cbt.simplyimg.com/api/*, /img/*)
   schema.sql          D1 스키마
-scripts/    문제 은행 파이프라인(Python)
-data/       파이프라인 산출물(아래 "데이터와 저작권" 참고)
-source/     원본 PDF (gitignore, 저장소에 없음)
+scripts/    문제 은행 파이프라인(Python), 콘텐츠 업로드(content.mjs)
+content/    강의 원고·문제 목록 (gitignore — R2 에 올림)
+data/       파이프라인 산출물: 문제 본문·그림·seed.sql (gitignore)
+source/     원본 PDF (gitignore)
 ```
 
-데이터: D1 `comhwal-cbt`(문제·세트·방·응시·답안·코멘트·꼬리 질문·학습 진도), R2 `comhwal-cbt`(문제 그림 PNG, 회차 JSON 캐시) + Cache API.
+데이터: D1 `comhwal-cbt`(문제·세트·방·응시·답안·코멘트·꼬리 질문·학습 진도), R2 `comhwal-cbt`(강의·문제 목록 `content/content.json`, D1 적재용 `content/seed.sql`, 문제 그림 PNG, 회차 JSON 캐시) + Cache API.
+
+**저장소에는 소스 코드만 있다.** 강의 원고와 문제(기출·필수 유형·예상 문제, 그림)는 git 에 넣지 않고 Cloudflare R2 에 둔다. 앱은 입장한 뒤 Worker 를 거쳐 받는다(`/api/content`, `/api/sets`, `/api/questions` 모두 입장 토큰 필요).
 
 ## 데이터 파이프라인
 
@@ -47,8 +51,11 @@ python3 -m venv .venv && .venv/bin/pip install pymupdf
 MODEL=gpt-6.2-sol .venv/bin/python -I scripts/codex_jobs.py generate     # Codex: 예상 문제 생성 (완료 배치는 건너뜀)
 .venv/bin/python -I scripts/build_bank.py                                # → data/bank/bank.json, seed.sql
 sh scripts/sync_images.sh                                                # 운영 R2에 없는 그림만 업로드
-python3 -I scripts/build_learn.py                                        # → web/src/learn/pool.json(스테이지), web/src/drill/pool.json(드릴)
+python3 -I scripts/build_learn.py                                        # → content/learn-pool.json(스테이지), content/drill-pool.json(드릴)
+node --experimental-strip-types scripts/content.mjs --seed              # content/ → R2 content/content.json, seed.sql → R2 content/seed.sql
 ```
+
+강의 원고는 `content/lessons.ts`(타입은 `web/src/learn/lessons.ts`)에서 고치고 `scripts/content.mjs` 로 올린다. 배포 없이 바로 반영된다(브라우저는 매번 ETag 로 확인).
 
 문제 은행을 바꾸면 `worker/wrangler.toml` 의 `BANK_VERSION` 을 올려 캐시를 무효화한다.
 
@@ -58,8 +65,11 @@ python3 -I scripts/build_learn.py                                        # → w
 cd worker && npm install
 npx wrangler d1 execute comhwal-cbt --local --file=schema.sql
 npx wrangler d1 execute comhwal-cbt --local --file=../data/bank/seed.sql
-npx wrangler dev            # http://127.0.0.1:8787
+cd .. && node --experimental-strip-types scripts/content.mjs --local   # 강의·문제 목록을 로컬 R2 에
+cd worker && npx wrangler dev            # http://127.0.0.1:8787
 ```
+
+`content/`·`data/` 는 저장소에 없으므로, 처음 받은 사람은 파이프라인을 직접 돌리거나 콘텐츠를 따로 받아야 한다. 콘텐츠가 없어도 빌드는 되고, 학습 모드·드릴 화면만 "강의·문제를 받지 못했어요"를 보인다.
 
 ```bash
 cd web && npm install && npm run dev    # http://localhost:5180, /api·/img 는 8787 로 프록시
@@ -77,7 +87,7 @@ cd web && npm install && npm run dev    # http://localhost:5180, /api·/img 는 
 |---|---|---|
 | `MEMBER_PINS` | Worker secret | 입장 이름 → 4자리 번호 JSON (`{"이름":"번호", …}`) |
 | `CODEX_PROXY_SECRET` | Worker secret | Codex 프록시(`CODEX_PROXY_URL`)와 공유하는 Bearer 비밀 |
-| `CLOUDFLARE_API_TOKEN` | GitHub Actions secret | Workers Scripts·Workers Routes·Cloudflare Pages·D1 Edit 권한 |
+| `CLOUDFLARE_API_TOKEN` | GitHub Actions secret | Workers Scripts·Workers Routes·Cloudflare Pages·D1 Edit·Workers R2 Storage(읽기, seed 적재용) 권한 |
 | `CLOUDFLARE_ACCOUNT_ID` | GitHub Actions secret | Cloudflare 계정 ID |
 
 ```bash
@@ -96,22 +106,21 @@ npx wrangler secret put CODEX_PROXY_SECRET
 |---|---|
 | `worker/**`, `web/src/learn/merge.ts` | `npm ci` → `tsc --noEmit` → 필요한 테이블 생성(멱등) → `wrangler deploy` (Worker `comhwal-cbt-api`) |
 | `web/**` | `npm ci` → `npm run build` → `wrangler pages deploy dist --project-name comhwal-cbt --branch main` |
-| `data/bank/seed.sql` | `wrangler d1 execute comhwal-cbt --remote --file=data/bank/seed.sql` 후 Worker 도 배포 |
 
 - `merge.ts` 는 Worker 와 브라우저가 같이 쓰므로, 진도 형식이 바뀌면 Worker 도 함께 배포된다(옛 Worker 는 모르는 기록을 버리므로).
-- 수동 전체 배포: Actions → Deploy → Run workflow (`seed` 체크 시 D1 적재도). CLI: `gh workflow run deploy.yml --repo DWL21/comhwal-cbt -f seed=false`
+- 문제 은행 적재는 자동이 아니다: `node --experimental-strip-types scripts/content.mjs --seed` 로 seed.sql 을 R2 에 올린 뒤 Actions → Deploy → Run workflow 에서 `seed` 를 체크하면 R2 에서 받아 D1 에 적재하고 Worker 도 배포한다.
+- 수동 전체 배포: Actions → Deploy → Run workflow. CLI: `gh workflow run deploy.yml --repo DWL21/comhwal-cbt -f seed=false`
 - 배포는 `concurrency` 로 직렬화된다. `schema.sql` 의 새 테이블과 Worker 비밀값은 자동화하지 않으니 아래 수동 명령으로.
 
 ### 수동 배포
 ```bash
 cd worker && npx wrangler d1 execute comhwal-cbt --remote --file=schema.sql
-npx wrangler d1 execute comhwal-cbt --remote --file=../data/bank/seed.sql
+npx wrangler d1 execute comhwal-cbt --remote --file=../data/bank/seed.sql   # 로컬에 data/ 가 있을 때
 npx wrangler deploy
 cd ../web && npm run build && npx wrangler pages deploy dist --project-name comhwal-cbt --branch main
 ```
 
-## 데이터와 저작권
+## 콘텐츠와 저작권
 
-- `source/`(원본 PDF·ZIP)는 출판사 저작물이라 저장소에 올리지 않는다.
-- `data/parsed`, `data/enriched`, `data/bank`(seed.sql), `data/notes` 에는 기출·필수 유형 문제의 본문과 그림이 들어 있다. 시험 문제와 문제집의 저작권은 각 권리자에게 있으며, 이 저장소는 두 사람의 개인 학습용이다.
-- `data/synthetic` 은 Codex 로 새로 만든 예상 문제, 강의 원고(`web/src/learn/lessons.ts`)와 해설은 직접/AI 로 작성한 것이다.
+- 원본 PDF(`source/`), 파싱한 기출·필수 유형 문제와 그림(`data/`), 예상 문제, 강의 원고(`content/`)는 저장소에 없다. 시험 문제와 문제집의 저작권은 각 권리자에게 있다.
+- 콘텐츠는 R2 에만 있고, 입장한 두 사람만 Worker 를 통해 받는다. 문제 그림(`/img/*`)은 `<img>` 로 불러야 해서 인증 없이 열려 있다(이름을 알아야 받을 수 있다).

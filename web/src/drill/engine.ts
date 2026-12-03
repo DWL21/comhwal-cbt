@@ -1,20 +1,20 @@
 /*
  * 객관식 N제 드릴 엔진 (시스템프로그래밍 학습 사이트의 drill/engine.ts 를 컴활 문제 은행에 맞게 옮김).
  *
- * - 주제 = 문제 은행의 "과목|주제"(drill/pool.json, scripts/build_learn.py 가 만든다). 문제는 기출·필수 유형·예상 문제 전부.
+ * - 주제 = 문제 은행의 "과목|주제"(R2 콘텐츠의 drillPool, scripts/build_learn.py 가 만든다). 문제는 기출·필수 유형·예상 문제 전부.
  * - 주제별 숙련도 m(0~1, 지수 이동 평균)이 낮을수록, 기출 빈도가 높을수록 자주 낸다.
  * - 같은 유형이 연달아 나오지 않게 섞는다(interleaving): 직전 2문제 주제 제외, 최근 6문제 빈도만큼 0.3^n 감쇠.
  * - 틀린 문제(모르겠음 포함)는 복습 카드(drillq)가 되어 Anki 식 간격 반복(drill/srs.ts)으로 다시 나온다:
  *   10분 뒤 → 1일 → 간격 × ease … (맞힌 뒤 어려움/보통/쉬움으로 간격 조절).
  * - 문제 본문은 이 파일이 모른다. 화면이 /api/questions 로 받아 와서 채점한 결과(ok)를 record() 에 넘긴다.
  */
-import raw from "./pool.json";
+import { content } from "../content";
 import { getState, recordAnswer, update } from "../learn/store";
 import type { DrillTopic, State } from "../learn/merge";
 import { asCard, preview, schedule, type Grade } from "./srs";
 
 type PoolTopic = { past: number; ids: string[] };
-const POOL = raw as Record<string, PoolTopic>;
+const POOL: Record<string, PoolTopic> = content().drillPool;
 
 export type Topic = { id: string; subject: 1 | 2 | 3; name: string; freq: number; size: number };
 export type Item = { qid: string; topic: string; review?: boolean };

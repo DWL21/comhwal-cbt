@@ -92,7 +92,10 @@ async function loadQuestions(env: Env, ids: string[]) {
   return ids.map((id) => out.get(id)).filter(Boolean);
 }
 
-/* ---------- 공개: 문제 은행 ---------- */
+/* ---------- 문제 은행 (입장 토큰 필요. 그림 /img 는 <img> 로 불러 공개) ---------- */
+// auth 는 아래에서 정의된다. Hono 는 등록 순서대로 돌므로 이 라우트들보다 먼저 미들웨어를 건다.
+for (const p of ["/api/sets", "/api/sets/*", "/api/questions"]) app.use(p, (c, next) => auth(c as C, next));
+
 app.get("/api/health", (c) => c.json({ ok: true, version: c.env.BANK_VERSION }));
 
 app.get("/api/sets", (c) =>
@@ -207,7 +210,7 @@ const auth = async (c: C, next: () => Promise<void>) => {
   c.executionCtx.waitUntil(c.env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(now(), u.id).run());
   await next();
 };
-for (const p of ["/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports", "/api/ask", "/api/ask/*", "/api/qa", "/api/qa/*", "/api/learn", "/api/usage"]) {
+for (const p of ["/api/content", "/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports", "/api/ask", "/api/ask/*", "/api/qa", "/api/qa/*", "/api/learn", "/api/usage"]) {
   app.use(p, auth);
 }
 
@@ -666,6 +669,15 @@ app.delete("/api/qa/:id", async (c) => {
   const u = c.get("user");
   await c.env.DB.prepare("DELETE FROM qa WHERE id=? AND room_code=?").bind(Number(c.req.param("id")), u.room_code).run();
   return c.json({ ok: true });
+});
+
+/* ---------- 강의·문제 목록 (git 이 아니라 R2 content/content.json, 입장 토큰이 있어야 받음) ---------- */
+app.get("/api/content", async (c) => {
+  const obj = await c.env.BUCKET.get("content/content.json", { onlyIf: c.req.raw.headers });
+  if (!obj) return c.json({ error: "콘텐츠가 아직 올라가지 않았어요 (node scripts/content.mjs)" }, 404);
+  const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-cache", ETag: obj.httpEtag });
+  if (!("body" in obj)) return new Response(null, { status: 304, headers });
+  return new Response(obj.body, { headers });
 });
 
 /* ---------- 학습 모드 진도 (사람마다, 기기 사이 자동 동기화) ---------- */

@@ -1,4 +1,5 @@
-"""학습 모드 스테이지용 문제 목록: data/bank/bank.json → web/src/learn/pool.json
+"""학습 모드 스테이지·N제 드릴용 문제 목록: data/bank/bank.json → content/learn-pool.json, content/drill-pool.json
+(content/ 는 git 에 없고 node scripts/content.mjs 로 R2 에 올린다)
 주제(topic)별로 기출 원본(최근 회차부터) → 필수 유형(topic-*) 순서. 예상 문제(syn)는 넣지 않는다.
 단원 묶음과 5문제 스테이지 나누기는 web/src/learn/lessons.ts · flow.ts 가 한다."""
 import json, pathlib, re
@@ -18,7 +19,8 @@ for q in sorted(bank["questions"], key=key):
         continue
     pool.setdefault(f'{q["subject"]}|{q["topic"]}', []).append(q["id"])
 
-out = ROOT / "web/src/learn/pool.json"
+out = ROOT / "content/learn-pool.json"
+out.parent.mkdir(exist_ok=True)
 out.write_text(json.dumps(pool, ensure_ascii=False, separators=(",", ":")))
 print(out, {k: len(v) for k, v in pool.items()})
 
@@ -34,7 +36,6 @@ for q in sorted(bank["questions"], key=lambda q: (q["source"] == "syn", key(q) i
         t["past"] += 1
 # 문제 수가 너무 적은 주제(다른 과목으로 잘못 분류된 1~2문제)는 드릴 주제에서 뺀다
 drill = {k: v for k, v in drill.items() if len(v["ids"]) >= 5}
-dout = ROOT / "web/src/drill/pool.json"
-dout.parent.mkdir(exist_ok=True)
+dout = ROOT / "content/drill-pool.json"
 dout.write_text(json.dumps(drill, ensure_ascii=False, separators=(",", ":")))
 print(dout, {k: (v["past"], len(v["ids"])) for k, v in drill.items()})
