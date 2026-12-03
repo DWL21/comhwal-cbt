@@ -9,6 +9,10 @@
 export type AnswerRec = { last: number; ok: boolean; tries: number; streak: number; at: number };
 export type StageRec = { best: number; total: number; stars: number };
 export type LessonRec = { slide: number; done: boolean; checks: Record<number, boolean> };
+/** N제 드릴 주제별 통계: 푼 수, 맞힌 수, 숙련도(지수 이동 평균 0~1), 마지막으로 푼 시각. "_count" 는 전체 푼 수 */
+export type DrillTopic = { n: number; ok: number; m: number; at: number };
+/** N제 드릴 오답·복습 카드(Anki SM-2, drill/srs.ts). key = 문제 id */
+export type DrillCard = { topic: string; at: number; ease: number; ivl: number; learn: number; due: number; reps: number; lapses: number };
 export type State = {
   v: 1;
   lessons: Record<string, LessonRec>;
@@ -17,22 +21,27 @@ export type State = {
   wrong: Record<string, number>; // 오답 노트: qid → 연속 정답 수(2가 되면 졸업)
   xp: number; // = days 합계
   days: Record<string, number>; // YYYY-MM-DD → 그날 얻은 XP
+  drill: Record<string, DrillTopic>; // N제 드릴: 주제("과목|주제") → 숙련도
+  drillq: Record<string, DrillCard>; // N제 드릴 복습 카드: 문제 id → 카드
   updatedAt: number;
   stamps: Record<string, number>; // 기록 경로 → 마지막 변경 시각
   resetAt: number;
 };
 
-export const blank = (): State => ({ v: 1, lessons: {}, stages: {}, answers: {}, wrong: {}, xp: 0, days: {}, updatedAt: 0, stamps: {}, resetAt: 0 });
+export const blank = (): State => ({ v: 1, lessons: {}, stages: {}, answers: {}, wrong: {}, xp: 0, days: {}, drill: {}, drillq: {}, updatedAt: 0, stamps: {}, resetAt: 0 });
 
 export function normalize(s: unknown): State {
   const b = blank();
   if (!s || typeof s !== "object" || (s as State).v !== 1) return b;
   const n = { ...b, ...(s as State) };
   n.stamps = { ...(n.stamps || {}) };
+  // 드릴 기능 이전에 저장된 진도에는 drill/drillq 가 없다
+  n.drill = n.drill || {};
+  n.drillq = n.drillq || {};
   return n;
 }
 
-const MAPS = ["lessons", "stages", "answers", "wrong", "days"] as const;
+const MAPS = ["lessons", "stages", "answers", "wrong", "days", "drill", "drillq"] as const;
 
 /** 기록 경로 → 값(JSON 문자열). 비교와 합치기의 단위. */
 export function records(s: State): Map<string, string> {

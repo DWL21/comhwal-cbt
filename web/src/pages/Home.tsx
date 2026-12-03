@@ -217,6 +217,7 @@ export default function Home() {
             )}
             <button className="btn lg" onClick={() => custom("random", { count: 20, source: "all" })} disabled={busy}><Zap size={18} />공부하기 20문제</button>
             <Link className="btn lg learn-btn" to="/learn"><GraduationCap size={18} />학습 모드 · 강의 + 단원별 기출</Link>
+            <Link className="btn lg learn-btn" to="/drill"><Target size={18} />N제 드릴 · 약점 집중 + 복습</Link>
           </div>
         </section>
 

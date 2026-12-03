@@ -11,6 +11,7 @@ import LearnUnit from "./pages/learn/LearnUnit";
 import Lesson from "./pages/learn/Lesson";
 import Stage from "./pages/learn/Stage";
 import Review from "./pages/learn/Review";
+import Drill from "./pages/learn/Drill";
 
 function Guard({ children }: { children: React.ReactElement }) {
   const loc = useLocation();
@@ -27,6 +28,7 @@ export default function App() {
       <Route path="/attempt/:id/result" element={<Guard><Result /></Guard>} />
       <Route path="/qa" element={<Guard><QaLog /></Guard>} />
       <Route path="/learn" element={<Guard><LearnHome /></Guard>} />
+      <Route path="/drill" element={<Guard><Drill /></Guard>} />
       <Route path="/learn/review" element={<Guard><Review /></Guard>} />
       <Route path="/learn/:id" element={<Guard><LearnUnit /></Guard>} />
       <Route path="/learn/:id/lesson" element={<Guard><Lesson /></Guard>} />

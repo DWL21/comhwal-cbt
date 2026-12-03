@@ -1,4 +1,5 @@
-import { ArrowRight, BookMarked, Check, RotateCcw, Star } from "lucide-react";
+import { ArrowRight, BookMarked, Check, RotateCcw, Star, Target } from "lucide-react";
+import { reviewStats } from "../../drill/engine";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, getSession } from "../../api";
@@ -65,6 +66,11 @@ export default function LearnHome() {
           <span className="ln-ov-k"><BookMarked size={15} /> 오답 노트</span>
           <span className="ln-ov-v num">{wrongN}</span>
           <span className="muted ln-small">두 번 연속 맞히면 졸업</span>
+        </Link>
+        <Link className="ln-ov-i link" to="/drill">
+          <span className="ln-ov-k"><Target size={15} /> N제 드릴</span>
+          <span className="ln-ov-v num">{reviewStats(s).due}</span>
+          <span className="muted ln-small">지금 복습할 문제 · 약점 주제 집중</span>
         </Link>
       </section>
 

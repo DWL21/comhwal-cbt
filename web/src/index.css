@@ -742,3 +742,52 @@ a.ln-step:hover { border-color: var(--accent); }
 .use-pct { font-size: 13.5px; text-align: right; }
 .use-reset { grid-column: 2 / -1; margin-top: -2px; font-size: 12.5px; }
 .use-warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--wrong-soft); color: var(--wrong); font-size: 13.5px; }
+
+/* ───────── 객관식 N제 드릴 (/drill) ───────── */
+.small { font-size: 12.5px; }
+.ln-chips .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.drill-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 18px 0 8px; }
+.drill-stats > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.drill-stats b { font-size: 22px; letter-spacing: -0.02em; }
+.drill-stats .due { color: var(--partner); font-weight: 700; }
+.drill-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.dmode { display: grid; justify-items: start; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; text-align: left; }
+.dmode svg { color: var(--accent); }
+.dmode:hover:not(:disabled) { border-color: var(--accent); }
+.dmode.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.dmode:disabled { opacity: 0.5; cursor: not-allowed; }
+.drill-subj { margin-top: 10px; }
+.drill-picknote { display: flex; align-items: center; gap: 6px; color: var(--accent); margin: 10px 0 0; }
+.drill-start { margin-top: 18px; width: 100%; justify-content: center; }
+.dreport { display: grid; gap: 4px; margin-bottom: 12px; }
+.dr-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; text-align: left; }
+.dr-row:hover { background: var(--sunken); }
+.dr-row.on { border-color: var(--accent); background: var(--accent-soft); }
+.dr-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.dr-n { color: var(--ink-3); white-space: nowrap; }
+.drill-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.drill-score { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
+.drill-bar { margin: 8px 0 12px; }
+.drill-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.drill-reinforce { display: block; font-size: 13.5px; margin: 0 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--partner-soft); color: var(--ink-2); }
+.drill-reinforce svg { vertical-align: -2px; margin-right: 4px; color: var(--partner); }
+.drill-act { align-items: center; }
+.drill-grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.drill-grades .btn { height: auto; min-height: 56px; flex-direction: column; gap: 0; padding: 6px 10px; }
+.dg-gap { font-size: 12px; font-weight: 500; opacity: 0.85; }
+.drill-keys { text-align: center; margin: 4px 0 0; }
+.drill-done .drill-topics { display: grid; gap: 2px; margin: 16px 0; max-width: 520px; }
+.dt-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.dt-row .ok { color: var(--correct); } .dt-row .no { color: var(--wrong); }
+.drill-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+.drill-wrong { display: grid; gap: 8px; }
+.dw { padding: 10px 14px; }
+.dw summary { display: flex; align-items: flex-start; gap: 6px; cursor: pointer; font-size: 14px; }
+.dw summary svg { flex: none; margin-top: 4px; color: var(--wrong); }
+.dw[open] summary { margin-bottom: 10px; }
+@media (max-width: 560px) {
+  .dr-row { grid-template-columns: 1fr auto; }
+  .dr-row .ln-bar { grid-column: 1 / -1; grid-row: 2; }
+  .drill-grades .btn { padding: 6px 4px; font-size: 14px; }
+}
+.btn.primary .kbd { color: inherit; border-color: color-mix(in srgb, currentColor 45%, transparent); background: transparent; }
