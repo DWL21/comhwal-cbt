@@ -11,6 +11,7 @@
  *
  *   node --experimental-strip-types scripts/content.mjs            # 운영 R2 (--remote)
  *   node --experimental-strip-types scripts/content.mjs --local    # wrangler dev 의 로컬 R2
+ *   ... --practical                                                # 창작 실기 문제만 올림
  *   ... --seed                                                     # seed.sql 도 올림
  */
 import { execFileSync } from "node:child_process";
@@ -23,6 +24,14 @@ const args = process.argv.slice(2);
 const where = args.includes("--local") ? "--local" : "--remote";
 const BUCKET = "comhwal-cbt";
 
+const put = (key, file, type) =>
+  execFileSync("npx", ["wrangler", "r2", "object", "put", `${BUCKET}/${key}`, `--file=${file}`, `--content-type=${type}`, where], { cwd: join(ROOT, "worker"), stdio: "inherit" });
+
+if (args.includes("--practical")) {
+  put("content/practical.json", join(ROOT, "content/practical.json"), "application/json");
+  process.exit(0);
+}
+
 const { PARTS, UNITS } = await import(pathToFileURL(join(ROOT, "content/lessons.ts")).href);
 const json = (f) => JSON.parse(readFileSync(join(ROOT, "content", f), "utf8"));
 const content = { parts: PARTS, units: UNITS, learnPool: json("learn-pool.json"), drillPool: json("drill-pool.json") };
@@ -32,9 +41,6 @@ mkdirSync(outDir, { recursive: true });
 const out = join(outDir, "content.json");
 writeFileSync(out, JSON.stringify(content));
 console.log(`content.json: 단원 ${UNITS.length}개, 드릴 주제 ${Object.keys(content.drillPool).length}개, ${(readFileSync(out).length / 1024).toFixed(0)} KB`);
-
-const put = (key, file, type) =>
-  execFileSync("npx", ["wrangler", "r2", "object", "put", `${BUCKET}/${key}`, `--file=${file}`, `--content-type=${type}`, where], { cwd: join(ROOT, "worker"), stdio: "inherit" });
 
 put("content/content.json", out, "application/json");
 if (args.includes("--seed")) put("content/seed.sql", join(ROOT, "data/bank/seed.sql"), "application/sql");

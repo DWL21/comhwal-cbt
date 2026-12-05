@@ -1,4 +1,4 @@
-import { GraduationCap, MessageCircleQuestion, Zap, BookOpen, Bookmark, Copy, Dices, LogOut, Moon, Shuffle, Sun, Swords, Target, Users, XCircle } from "lucide-react";
+import { GraduationCap, MessageCircleQuestion, Zap, BookOpen, Bookmark, Copy, Dices, LogOut, Moon, Shuffle, Sun, Swords, Table2, Target, Users, XCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, getSession, setSession, SUBJECTS, timeAgo } from "../api";
@@ -218,6 +218,7 @@ export default function Home() {
             <button className="btn lg" onClick={() => custom("random", { count: 20, source: "all" })} disabled={busy}><Zap size={18} />공부하기 20문제</button>
             <Link className="btn lg learn-btn" to="/learn"><GraduationCap size={18} />학습 모드 · 강의 + 단원별 기출</Link>
             <Link className="btn lg learn-btn" to="/drill"><Target size={18} />N제 드릴 · 약점 집중 + 복습</Link>
+            <Link className="btn lg learn-btn" to="/practical"><Table2 size={18} />실기 실습 · Excel + Access</Link>
           </div>
         </section>
 

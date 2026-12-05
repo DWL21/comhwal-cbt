@@ -23,12 +23,13 @@ export type State = {
   days: Record<string, number>; // YYYY-MM-DD → 그날 얻은 XP
   drill: Record<string, DrillTopic>; // N제 드릴: 주제("과목|주제") → 숙련도
   drillq: Record<string, DrillCard>; // N제 드릴 복습 카드: 문제 id → 카드
+  practical: Record<string, true>;
   updatedAt: number;
   stamps: Record<string, number>; // 기록 경로 → 마지막 변경 시각
   resetAt: number;
 };
 
-export const blank = (): State => ({ v: 1, lessons: {}, stages: {}, answers: {}, wrong: {}, xp: 0, days: {}, drill: {}, drillq: {}, updatedAt: 0, stamps: {}, resetAt: 0 });
+export const blank = (): State => ({ v: 1, lessons: {}, stages: {}, answers: {}, wrong: {}, xp: 0, days: {}, drill: {}, drillq: {}, practical: {}, updatedAt: 0, stamps: {}, resetAt: 0 });
 
 export function normalize(s: unknown): State {
   const b = blank();
@@ -38,10 +39,11 @@ export function normalize(s: unknown): State {
   // 드릴 기능 이전에 저장된 진도에는 drill/drillq 가 없다
   n.drill = n.drill || {};
   n.drillq = n.drillq || {};
+  n.practical = n.practical || {};
   return n;
 }
 
-const MAPS = ["lessons", "stages", "answers", "wrong", "days", "drill", "drillq"] as const;
+const MAPS = ["lessons", "stages", "answers", "wrong", "days", "drill", "drillq", "practical"] as const;
 
 /** 기록 경로 → 값(JSON 문자열). 비교와 합치기의 단위. */
 export function records(s: State): Map<string, string> {

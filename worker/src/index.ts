@@ -210,7 +210,7 @@ const auth = async (c: C, next: () => Promise<void>) => {
   c.executionCtx.waitUntil(c.env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(now(), u.id).run());
   await next();
 };
-for (const p of ["/api/content", "/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports", "/api/ask", "/api/ask/*", "/api/qa", "/api/qa/*", "/api/learn", "/api/usage"]) {
+for (const p of ["/api/content", "/api/practical", "/api/me/*", "/api/me", "/api/room", "/api/room/*", "/api/attempts", "/api/attempts/*", "/api/matches", "/api/matches/*", "/api/comments", "/api/comments/*", "/api/bookmarks", "/api/bookmarks/*", "/api/custom", "/api/reports", "/api/ask", "/api/ask/*", "/api/qa", "/api/qa/*", "/api/learn", "/api/usage"]) {
   app.use(p, auth);
 }
 
@@ -675,6 +675,14 @@ app.delete("/api/qa/:id", async (c) => {
 app.get("/api/content", async (c) => {
   const obj = await c.env.BUCKET.get("content/content.json", { onlyIf: c.req.raw.headers });
   if (!obj) return c.json({ error: "콘텐츠가 아직 올라가지 않았어요 (node scripts/content.mjs)" }, 404);
+  const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-cache", ETag: obj.httpEtag });
+  if (!("body" in obj)) return new Response(null, { status: 304, headers });
+  return new Response(obj.body, { headers });
+});
+
+app.get("/api/practical", async (c) => {
+  const obj = await c.env.BUCKET.get("content/practical.json", { onlyIf: c.req.raw.headers });
+  if (!obj) return c.json({ error: "실습 문제가 아직 준비되지 않았어요." }, 404);
   const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-cache", ETag: obj.httpEtag });
   if (!("body" in obj)) return new Response(null, { status: 304, headers });
   return new Response(obj.body, { headers });

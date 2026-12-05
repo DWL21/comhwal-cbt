@@ -1,0 +1,50 @@
+.practical { max-width: 1080px; }
+.practical-back, .practical-status, .practical-sources a { display: inline-flex; align-items: center; gap: 6px; }
+.practical-back { color: var(--ink-2); font-size: 14px; }
+.practical-heading { margin: 18px 0 24px; }
+.practical-heading h1 { margin: 0; font-size: clamp(26px, 4vw, 38px); }
+.practical-heading p { margin: 6px 0 0; }
+.practical-heading .practical-subtitle { margin: 0 0 4px; font-weight: 700; color: var(--accent); }
+.practical-subjects, .practical-units { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.practical-subject, .practical-unit, .practical-data, .practical-task { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.practical-subject { display: flex; align-items: center; text-align: left; gap: 12px; padding: 12px; cursor: pointer; }
+.practical-subject[aria-pressed="true"], .practical-tasks button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.practical-subject span { display: grid; gap: 2px; }
+.practical-subject small, .practical-unit p, .practical-unit-head span, .practical-unit-foot, .practical-section-title span { color: var(--ink-2); }
+.practical-catalog { margin-top: 24px; }
+.practical-section-title, .practical-unit-head, .practical-unit-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.practical-section-title { margin-bottom: 10px; }
+.practical-section-title h2, .practical-task h2 { font-size: 18px; margin: 0; }
+.practical-unit { display: grid; padding: 14px 16px; color: var(--ink); }
+.practical-unit:hover { border-color: var(--accent); }
+.practical-unit p { margin: 6px 0 12px; font-size: 14px; }
+.practical-unit-head span, .practical-unit-foot { font-size: 13px; }
+.practical-unit-foot svg { color: var(--accent); }
+.practical-sources { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; margin-top: 20px; color: var(--ink-2); }
+.practical-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px; margin-top: 12px; }
+.practical-data, .practical-task { min-width: 0; padding: 14px; }
+.practical-task header p { margin: 10px 0 18px; }
+.practical-tasks, .practical-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.practical-tasks button { padding: 7px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.practical-grid { overflow: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.practical-grid table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+.practical-grid caption { text-align: left; font-weight: 700; padding: 7px 9px; }
+.practical-grid th, .practical-grid td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+.practical-grid th { background: var(--sunken); }
+.practical-field { display: grid; gap: 4px; margin-bottom: 13px; }
+.practical-field label { font-weight: 650; font-size: 14px; }
+.practical-field input, .practical-field select, .practical-field textarea { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-2); background: var(--paper); color: var(--ink); border-radius: 8px; font: inherit; }
+.practical-field textarea, .practical-field .practical-expression, .practical-solution code { font-family: var(--mono); }
+.practical-field textarea { resize: vertical; }
+.practical-correct { color: var(--correct); }
+.practical-incorrect { color: var(--wrong); }
+.practical-solution { padding: 8px 10px; background: var(--sunken); border-radius: 6px; overflow-wrap: anywhere; }
+.practical-solution p { margin: 6px 0 0; }
+.practical-status { margin: 10px 0; }
+.practical-message { margin-top: 16px; }
+@media (max-width: 740px) { .practical-workspace { grid-template-columns: 1fr; } }
+@media (max-width: 480px) {
+  .practical-units { grid-template-columns: 1fr; }
+  .practical-subject { gap: 6px; }
+  .practical-field input, .practical-field select, .practical-field textarea { font-size: 16px; }
+}

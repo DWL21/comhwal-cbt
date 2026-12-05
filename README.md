@@ -15,6 +15,7 @@
 | 결과 `/attempt/:id/result` | 과목별 점수·합격 판정, 문항별 내 답·짝의 답·해설·보기별 해설·코멘트·꼬리 질문 |
 | 학습 모드 `/learn` | 18단원 강의(슬라이드·O/X 체크) → 단원 기출 5문제 스테이지(별 1~3개) → 오답 노트(두 번 연속 맞히면 졸업) |
 | N제 드릴 `/drill` | 보기를 누르는 순간 채점·보기별 해설, "모르겠음", 문제마다 꼬리 질문. 주제별 숙련도로 약점·빈출 주제를 더 자주, 같은 주제는 연달아 내지 않음. 틀린 문제는 Anki(SM-2) 식으로 10분 → 1일 → 며칠 → 몇 주 뒤 다시. 모드: 추천 / 약점만 / 복습 / 과목·주제 선택, 10·20·50·무한 문제, 약점 리포트 |
+| 실기 실습 `/practical` | Excel·Access 8개 단원의 과제, 항목별 채점과 풀이, 개인별 진도. 대한상공회의소 공개 예제를 참고한 창작 문항 |
 | 질문 기록 `/qa` | 방의 꼬리 질문 기록, Codex 사용량(5시간·주간 한도) |
 
 - 꼬리 질문: 문제(또는 강의 슬라이드)·보기별 정답/해설·학생이 고른 답을 맥락으로 Codex 에 묻는다. 앱 전체에서 한 번에 하나씩 차례로 묻고(큐), 기다리는 동안 다음 질문을 쌓거나 취소할 수 있다. 모델 선택, 경과 시간 표시.
@@ -56,6 +57,8 @@ node --experimental-strip-types scripts/content.mjs --seed              # conten
 ```
 
 강의 원고는 `content/lessons.ts`(타입은 `web/src/learn/lessons.ts`)에서 고치고 `scripts/content.mjs` 로 올린다. 배포 없이 바로 반영된다(브라우저는 매번 ETag 로 확인).
+
+실기 실습 원본은 `content/practical.json`(git 제외)에 둔다. `node scripts/content.mjs --practical`로 창작 실기 문제만 R2에 올린다. 실습 모드에서 입력한 수식·SQL·VBA는 답안 형식과 비교한다. 공식 자료는 [공개 예제](https://license.korcham.net/co/examguide02Sub.do?cd=0103&mm=21&num=2941771)와 [2024–2026 출제기준](https://license.korcham.net/co/examguide04Sub.do?cd=0103&mm=21db&no=319940&pg=1)을 참고한다.
 
 문제 은행을 바꾸면 `worker/wrangler.toml` 의 `BANK_VERSION` 을 올려 캐시를 무효화한다.
 

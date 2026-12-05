@@ -33,6 +33,7 @@ const LearnUnit = withContent(() => import("./pages/learn/LearnUnit"));
 const Lesson = withContent(() => import("./pages/learn/Lesson"));
 const Stage = withContent(() => import("./pages/learn/Stage"));
 const Review = withContent(() => import("./pages/learn/Review"));
+const Practical = lazy(() => import("./pages/Practical"));
 const Drill = withContent(() => import("./pages/learn/Drill"));
 
 function Guard({ children }: { children: React.ReactElement }) {
@@ -50,6 +51,7 @@ export default function App() {
       <Route path="/attempt/:id/result" element={<Guard><Result /></Guard>} />
       <Route path="/qa" element={<Guard><QaLog /></Guard>} />
       <Route path="/learn" element={<Guard><LearnHome /></Guard>} />
+      <Route path="/practical/:unitId?" element={<Guard><Practical /></Guard>} />
       <Route path="/drill" element={<Guard><Drill /></Guard>} />
       <Route path="/learn/review" element={<Guard><Review /></Guard>} />
       <Route path="/learn/:id" element={<Guard><LearnUnit /></Guard>} />
